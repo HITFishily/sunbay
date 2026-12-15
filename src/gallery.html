@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>晴湾小镇 · 新建筑图鉴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff9e9;color:#523622;font:600 15px "PingFang SC","Microsoft YaHei",sans-serif}
+button,input,a{font:inherit;color:inherit;border:none}button,a{cursor:pointer;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:3px solid #1e83c3}button:active{transform:translateY(2px)}
+header{background:linear-gradient(137deg,#b1eddb,#d1efbe);border-bottom:1px solid #99c992}
+.wrap{width:min(1180px,94%);margin:auto}
+header section{display:flex;align-items:center;gap:20px;padding:32px 0 26px}
+#crest{width:114px;filter:drop-shadow(0 5px 0 #4b866e44)}
+h1{font-size:clamp(27px,3vw,42px);line-height:1.16;margin:6px 0;letter-spacing:2px;color:#244d45}
+em{font-style:normal;color:#2b6d62;letter-spacing:2px}
+a{margin-left:auto;color:white;font-size:15px;border-radius:25px;padding:12px 20px;background:#167261;box-shadow:0 3px #104d3b}
+nav,.tools{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+nav{margin:22px 0}
+button,input{background:#fffcf3;border-radius:24px;border:1.5px solid #dfc59e;padding:10px 16px}
+nav button[aria-pressed=true]{background:#ffd375;border-color:#b97325;box-shadow:0 2px #ba732c}
+input{width:200px}#list{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:38px}
+.card{background:#fffdf6;border-radius:24px;padding:12px 6px 17px;display:flex;flex-direction:column;align-items:center;position:relative;box-shadow:0 3px #ead2a8;transition:background .15s}
+.card:hover{background:#fff1ca;border-color:#cc8e3b}.card img{display:block;width:min(94%,178px);filter:drop-shadow(0 4px 2px #86552729);transition:transform .2s}.card:hover img{transform:translateY(-3px)}
+.card b{font-size:17px;letter-spacing:.5px}.card small,#modelinfo{font:600 13px/1.3 sans-serif;color:#896340;margin-top:7px}
+.tag{position:absolute;left:10px;top:10px;border-radius:14px;background:#def2ec;color:#11675d;font-size:11px;padding:4px 8px;z-index:1}
+body:has(dialog[open]){overflow:hidden}
+dialog{position:fixed;inset:0;margin:auto;border:0;padding:0;background:#a2d65f;width:100vw;height:100dvh;max-height:none;max-width:none;overflow:hidden;color:#4f341e}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+dialog button,#caption{border-radius:42px;background:linear-gradient(#fffef9,#ffedc7);border:2px solid #ae743a;box-shadow:0 3px #86562599;padding:12px 19px}
+#back,#light,#caption,#previous,#next{position:absolute;z-index:2}
+#back,#light{top:18px}#back,#previous{left:18px}#light,#next{right:18px}
+#caption{bottom:20px;text-align:center;left:50%;transform:translateX(-50%);min-width:248px}
+#caption strong{display:block;font-size:20px}
+#modelinfo{display:block;margin-top:4px}
+#previous,#next{top:47%;font-size:34px;padding:0 0 4px;width:52px;height:52px;line-height:1}
+#empty{font-size:17px;margin:72px auto;text-align:center}
+@media(max-width:980px){#list{grid-template-columns:repeat(4,1fr)}nav button{font-size:14px;padding:9px 12px}input{width:160px}}
+@media(max-width:720px){#list{grid-template-columns:repeat(3,1fr)}header section{gap:10px;padding:22px 0}#crest{width:72px}em{font-size:12px}a{font-size:13px;padding:9px 13px}nav{margin:16px 0}.card b{font-size:15px}.card small{font-size:12px}#previous,#next{top:auto;bottom:28px;width:40px;height:40px}#caption{min-width:190px}#caption strong{font-size:17px}#modelinfo{font-size:12px}}
+@media(max-width:510px){#list{grid-template-columns:repeat(2,1fr);gap:10px}#crest{width:54px}h1{font-size:23px}.tools{gap:5px}nav button{font-size:13px;padding:8px 9px}input{width:100%}.card{border-radius:18px}.tag{font-size:10px;padding:3px 5px}#back,#light{font-size:14px;padding:9px 14px}}
+</style>
+<body>
+<header><section class="wrap"><div id="crest"></div><div><em>晴湾小镇 · 104 栋新作</em><h1>新建筑图鉴</h1></div><a href="./">进入小镇 →</a></section></header>
+<main class="wrap">
+<nav><div class="tools"></div><input type="search" placeholder="搜索建筑名称" aria-label="搜索建筑名称"></nav>
+<div id="list"></div><div hidden id="empty">没有匹配的建筑，试试其他名称或分类</div>
+</main>
+<dialog aria-label="建筑模型">
+<canvas id="game"></canvas>
+<button id="back">‹ 返回图鉴</button><button id="light">切换夜景</button>
+<button id="previous" aria-label="上一栋">‹</button><button id="next" aria-label="下一栋">›</button>
+<div id="caption"><strong></strong><small id="modelinfo"></small></div>
+</dialog>
+<script>/*bundle*/</script></body></html>

@@ -1,0 +1,78 @@
+import {boulevard} from './src/night.js'
+import {water} from './src/terrain.js'
+import {roads} from './src/roads.js'
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {Group,Box3} from 'three'
+import {homes} from './src/homes.js'
+import {shops} from './src/shops.js'
+import {civic} from './src/civic.js'
+import {landmarks} from './src/landmarks.js'
+import {green} from './src/green.js'
+import {residences} from './src/residences.js'
+import {boutiques} from './src/boutiques.js'
+import {district} from './src/district.js'
+import {wonders} from './src/wonders.js'
+import {seed} from './src/kit.js'
+let set=new Set(),names=new Set(),models=new Set(),pics=JSON.parse(readFileSync('./src/pics.json'))
+for (const group of [residences,boutiques,district,wonders]) assert.equal(group.length,26)
+for(let list of [homes,shops,civic,landmarks,residences,boutiques,district,wonders,green]){
+ for(let o of list){
+  const g=new Group
+  seed(o.id.split('').reduce((a,b)=>a*13+b.charCodeAt(0),0))
+  o.build(g)
+  assert.ok(!set.has(o.id)&&!names.has(o.name),o.id)
+  set.add(o.id);names.add(o.name)
+  if(o.lamp){
+   let total=0
+   g.traverse(n=>{if(n.userData.lamp?.power>0)total+=n.userData.lamp.power})
+   assert.ok(total>=1.2,o.id+' is missing its light')
+  }
+  const b=new Box3().setFromObject(g,true)
+  assert.ok(b.min.x>=-o.w/2-.002&&b.min.z>=-o.d/2-.002&&b.max.x<=o.w/2+.002&&b.max.z<=o.d/2+.002,o.id+' '+JSON.stringify(b))
+  assert.ok(b.max.y>.1&&pics[o.id]?.length>1000)
+  let shape=''
+  g.traverse(a=>{
+   if(a.isMesh){
+    assert.ok(a.matrixWorld.elements.every(Number.isFinite))
+    shape+=a.geometry.type+':'+a.matrixWorld.elements.map(v=>v.toFixed(4)).join(',')+'/'
+   }
+  })
+  assert.ok(!models.has(shape))
+  models.add(shape)
+ }
+ console.log(list.length,'validated',list[0].name,'to',list.at(-1).name)
+}
+assert.equal(models.size-green.length,210)
+assert.equal(green.filter(o=>o.lamp).length,8)
+assert.equal(green.filter(o=>o.fresh&&!o.lamp).length,10)
+assert.equal(roads.length,7)
+for(const o of roads){
+ assert(!set.has(o.id)&&!names.has(o.name)&&pics[o.id]?.length>1000)
+ set.add(o.id);names.add(o.name)
+ for(let mask=0;mask<32;mask++){
+  const g=new Group()
+  o.build(g,mask)
+  const b=new Box3().setFromObject(g,true)
+  assert.ok([b.min.x,b.max.x,b.min.z,b.max.z].every(x=>Math.abs(x)<=.502),o.id+':'+mask)
+ }
+}
+console.log('All 224 junction and bridge combinations fit')
+assert.equal(Object.keys(pics).length,255)
+assert.equal(new Set(Object.values(pics)).size,255)
+const taken=new Set(),demo=boulevard()
+const demoAssets=[...green,...shops,...roads]
+for(const p of demo.list){
+ const o=demoAssets.find(a=>a.id===p.id)
+ assert.ok(o,p.id)
+ const [w,d]=p.r%2?[o.d,o.w]:[o.w,o.d]
+ for(let x=p.x;x<p.x+w;x++)for(let z=p.z;z<p.z+d;z++){
+  const k=x+','+z
+  assert.ok(!taken.has(k)&&(!water(x,z)||roads.includes(o)),o.id+' on invalid demo tile '+k)
+  taken.add(k)
+ }
+}
+assert.ok(demoAssets.filter(d=>d.fresh||d.lamp).every(d=>demo.list.some(p=>p.id===d.id)))
+console.log('Night tour has all new outdoor models and all 8 lights')
+await import('./range.mjs')
+console.log(models.size,'models outside road category,',Object.keys(pics).length,'icons including roads')

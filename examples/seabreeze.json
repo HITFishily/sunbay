@@ -1,0 +1,101 @@
+{
+  "name": "海风街",
+  "day": 1,
+  "hour": 15,
+  "minute": 0,
+  "light": "fixed",
+  "sound": true,
+  "view": {
+    "x": 0.5,
+    "z": -2,
+    "angle": 0.28,
+    "pitch": 0.58,
+    "span": 7.6
+  },
+  "list": [
+    {
+      "id": "bay_windchime",
+      "x": -4,
+      "z": -2,
+      "r": 0
+    },
+    {
+      "id": "bay_lemonsoda",
+      "x": -2,
+      "z": -2,
+      "r": 0
+    },
+    {
+      "id": "bay_gullpost",
+      "x": 0,
+      "z": -2,
+      "r": 0
+    },
+    {
+      "id": "bay_tidalorrery",
+      "x": 3,
+      "z": -3,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": -4,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": -3,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": -2,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": -1,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": 0,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": 1,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": 2,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": 3,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": 4,
+      "z": 0,
+      "r": 0
+    },
+    {
+      "id": "street",
+      "x": 5,
+      "z": 0,
+      "r": 0
+    }
+  ]
+}
