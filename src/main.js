@@ -297,8 +297,7 @@ function settings(){
  (launching?'':'<hr>'+stat('小镇存档',safe?'已在本机自动保存':'自动保存不可用')+
  row(action('export','导出存档','Download','subtle'),action('import','导入存档','Upload','subtle'))+
  (previousTown()?row(action('previous','载入旧版布局','RotateCw','subtle')):'')+
- note('自动存档只保存在当前浏览器中。换设备或打开离线版前，请先导出存档。')+
- row(action('offline',localSplit?'打开离线版':'下载离线游戏','Download','primary'),location.protocol.startsWith('http')?action('atlas','下载新建筑图鉴','BookOpen','subtle')+action('code','项目源码','Download','subtle'):'')))
+ note('自动存档只保存在当前浏览器中。更换设备或浏览器前，请先导出存档。')))
 }
 function help(){
  dialog('操作指南',stat('移动视角','拖动地图 / WASD')+stat('缩放','滚轮 / 双指缩放')+stat('旋转视角','Q、E / 右键拖动')+stat('建筑操作','点击已建造的建筑')+stat('旋转建筑','按 R 或点击旋转')+stat('撤销操作','Ctrl + Z')+stat('取消选择','Esc / 右键')+
@@ -404,13 +403,6 @@ function click(a){
   case 'photoexit':photo=false;$('#hud').hidden=false;$('#capture').hidden=true;break
   case 'shot':draw();download(canvas.toDataURL('image/png'),town.name+'-'+clockTime(town).replace(':','-')+'.png');break
   case 'export':saveAs(JSON.stringify(town),'application/json',town.name+'-存档.json');break
-  case 'atlas':download('./gallery.html','晴湾小镇-新建筑图鉴.html');break
-  case 'code':download('./sunbay-source.zip','晴湾小镇-源码.zip');break
-  case 'offline':
-   if(offlineSource)saveAs('<!DOCTYPE html>'+offlineSource,'text/html;charset=UTF-8','晴湾小镇.html')
-   else if(localSplit)window.open('./offline.html','_blank','noopener')
-   else download('./offline.html','晴湾小镇.html')
-   break
   case 'import':$('#file').click();break
   case 'blank':ask(cmd);break
   case 'previous':
@@ -570,15 +562,6 @@ function frame(now){
  walk.tick(dt)
  draw()
 }
-function cleanPage(){
- const doc=document.documentElement.cloneNode(true)
- for(let s of doc.querySelectorAll('script'))if(s.src||!s.textContent.includes('three.js authors'))s.remove()
- const c=doc.querySelector('canvas')
- if(c){c.removeAttribute('style');c.removeAttribute('width');c.removeAttribute('height')}
- return doc.outerHTML
-}
-const offlineSource=document.currentScript?.src?null:cleanPage()
-const localSplit=!offlineSource&&location.protocol==='file:'
 initUI()
 $('#boot')?.remove()
 const walk=installWalk({canvas,getTown:()=>town,getBoard:()=>occ,prepare:finish,say,openRoads:()=>open('road')})

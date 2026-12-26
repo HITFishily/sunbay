@@ -1,13 +1,11 @@
-// Smoke-test the actual offline build using an isolated browser context.
-// Only the split entry may request its local assets. Offline copies must be self-contained.
+// Serve the actual platform ZIP from a subdirectory without external resources.
 import {unzipSync} from 'fflate'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {chromium} from 'playwright-core'
 
-const standalone=readFileSync('public/offline.html','utf8')
-const assets=new Map([['index.html','text/html'],['game.js','application/javascript'],['game.css','text/css'],['offline.html','text/html']])
+const assets=new Map([['index.html','text/html'],['game.js','application/javascript'],['game.css','text/css']])
 assets.set('assets/cover.webp','image/webp')
 assets.set('assets/sunbay.mp3','audio/mpeg')
 const pics=JSON.parse(readFileSync('src/pics.json'))
@@ -20,7 +18,7 @@ for(const [id,url] of Object.entries(pics)){
  assert.ok(readFileSync('public/'+path).equals(Buffer.from(url.split(',')[1],'base64')),id)
 }
 const upload=unzipSync(readFileSync('public/sunbay-web.zip'))
-assert.deepEqual(Object.keys(upload).sort(),[...assets.keys()].filter(name=>name!=='offline.html').sort())
+assert.deepEqual(Object.keys(upload).sort(),[...assets.keys()].sort())
 for(const [name,bytes] of Object.entries(upload)){
  assert.ok(readFileSync('public/'+name).equals(bytes),name)
 }
@@ -29,17 +27,15 @@ const browser=await chromium.launch({
  executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',
  args:['--enable-unsafe-swiftshader']
 })
-// Chrome can handle <a download> outside Playwright's request interception.
 const server=createServer((req,res)=>{
  const file=req.url.slice('/sunbay/'.length)
  if(!req.url.startsWith('/sunbay/')||!assets.has(file))return res.writeHead(404).end()
  res.writeHead(200,{'Content-Type':assets.get(file)})
- res.end(file==='offline.html'?standalone:upload[file])
+ res.end(upload[file])
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const key='sunbay.island.v2'
-async function check(source,city){
- const split=source===null
+async function check(city){
  const ctx=await browser.newContext({viewport:{width:1080,height:760},serviceWorkers:'block'})
  const page=await ctx.newPage()
  page.setDefaultTimeout(45000)
@@ -56,12 +52,9 @@ async function check(source,city){
  const url=base+'index.html'
  await ctx.route('**/*',route=>{
   const req=route.request()
-  if(split&&req.url().startsWith(base)&&assets.has(req.url().slice(base.length))){
+  if(req.url().startsWith(base)&&assets.has(req.url().slice(base.length))){
    requests.add(req.url().slice(base.length))
    return route.continue()
-  }
-  if(!split&&req.url()===url && req.isNavigationRequest()){
-   return route.fulfill({contentType:'text/html; charset=utf-8',body:source})
   }
   issues.push(req.url().slice(0,120))
   return route.abort()
@@ -71,12 +64,12 @@ async function check(source,city){
  await page.waitForSelector('#launch')
  const action=name=>page.locator('[data-act="'+name+'"]:visible').first().click()
  await page.locator('#launch img').evaluate(img=>img.decode())
- assert.equal(requests.has('assets/cover.webp'),split)
+ assert.equal(requests.has('assets/cover.webp'),true)
  assert.ok(!requests.has('assets/sunbay.mp3'))
  assert.ok(![...requests].some(path=>path.startsWith('assets/icons/')))
  await action('help')
  await page.waitForFunction(()=>window.theme?.currentTime>0)
- assert.equal(requests.has('assets/sunbay.mp3'),split)
+ assert.equal(requests.has('assets/sunbay.mp3'),true)
  await action('close')
  await action('settings')
  await page.locator('.musicLevel input').press('Home')
@@ -98,7 +91,7 @@ async function check(source,city){
  const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key)
  assert.deepEqual(stored.list,city?.list??[])
  assert.ok(!('day' in stored))
- if(split){
+ if(!city){
   await action('clock')
   await page.locator('#sunTime').press('End')
   assert.equal(await page.locator('#time').textContent(),'23:59')
@@ -123,18 +116,12 @@ async function check(source,city){
  await page.waitForSelector('#tray .pick img')
  await page.locator('#tray .pick img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
  const icons=[...requests].filter(path=>path.startsWith('assets/icons/'))
- assert.equal(icons.length>0,split)
+ assert.equal(icons.length>0,true)
  assert.ok(icons.length<Object.keys(pics).length)
  await action('shop')
- let saved
- if(!city){
-  await action('settings')
-  const pending=page.waitForEvent('download')
-  await action('offline')
-  const download=await pending
-  saved=readFileSync(await download.path(),'utf8')
- }else{
-  await action('settings')
+ await action('settings')
+ assert.equal(await page.locator('[data-act="offline"],[data-act="atlas"],[data-act="code"]').count(),0)
+ if(city){
   await action('crowd-3')
   await action('close')
   await page.waitForFunction(()=>localStorage.getItem('sunbay.graphics.pedestrians')==='3')
@@ -142,13 +129,9 @@ async function check(source,city){
  await page.waitForTimeout(400)
  assert.deepEqual(issues,[])
  await ctx.close()
- return saved
 }
 try{
- const downloaded=await check(null,null)
- assert.ok(downloaded===standalone,'下载内容应为完整单文件')
- const offline=await check(downloaded,null)
- console.log('分体版启动、商业卡片、离线下载和单文件再次导出通过')
- await check(offline,town)
- console.log('离线副本可独立启动，樱汐市 '+town.list.length+' 个放置项与行人设置通过')
+ await check(null)
+ await check(town)
+ console.log('平台 ZIP 启动、跨午夜、缩略图、拍照和樱汐市 '+town.list.length+' 个放置项验证通过')
 }finally{server.close();await browser.close()}

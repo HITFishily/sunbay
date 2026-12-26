@@ -12,7 +12,7 @@ npm test
 npm run build:html
 ```
 
-**拿走 `public/offline.html` 这一个文件即可离线游玩。** 可以改名为「晴湾小镇.html」。用支持 WebGL 2 的浏览器打开。已有模型的缩略图随源码附带，直接打包无需 Chromium、Python 或系统 `zip`。需要图鉴、夜景版和源码下载时，按第 08 节执行完整发布。
+**上传 `public/sunbay-web.zip` 即可发布。** 本地游玩请完整解压，用支持 WebGL 2 的浏览器打开 `index.html`。已有模型的缩略图随源码附带，构建无需 Chromium、Python 或系统 `zip`。
 
 ### 接手时保留的设计
 
@@ -20,7 +20,7 @@ npm run build:html
 - 保留自由旋转、触屏、拖动时保持高清的选项、分类分页记忆、平滑昼夜过渡和第一人称街景。行人同时出现在俯瞰和街景中。
 - 先确认改动属于模型、路网、渲染、界面还是存档。只改需要的层。修改 `src/` 后重新构建，直接编辑 `public/*.html` 会在下次构建时丢失。
 - 兼容已导出的 JSON。模型 ID、格子尺寸和存档键都是兼容性约定。需要改这些内容时，提供迁移和旧存档回归用例。
-- 默认交付可玩的单文件、对应源码、验证结果和未覆盖项。不要把用户当前城市或浏览器私有数据写进通用构建。
+- 默认交付可玩的网页 ZIP、对应源码、验证结果和未覆盖项。不要把用户当前城市或浏览器私有数据写进通用构建。
 
 ### 想改什么就从哪里开始
 
@@ -33,7 +33,7 @@ npm run build:html
 | 路灯、绿化、道路和桥 | `src/promenade.js`、`green.js`、`roads.js` | `lamp-field.js`、`world.js`、`night.js` |
 | 时段、天空、街景操作 | `src/time.js`、`skies.js`、`street-sky.js`、`walk.js` | `render.js`、`main.js` |
 | 布局 JSON、撤销、选单记忆 | `src/state.js`、`main.js`、`catalog.js` | `world.js`、`night.js` |
-| 离线打包和分发 | `build.mjs`、`package.json`、`serve.py` | `main.js` 的 `cleanPage`、`verify-html.mjs` |
+| 网页打包和分发 | `build.mjs`、`package.json`、`serve.py` | `verify-html.mjs` |
 
 ## 02　源码地图与运行流程
 
@@ -44,11 +44,11 @@ npm run build:html
 ├── AGENTS.md                 开发约定与扩展步骤
 ├── README.md / LICENSES.txt  玩家说明与依赖许可
 ├── package.json / package-lock.json
-├── build.mjs                 esbuild 打包、HTML 外壳、图鉴数据、源码 ZIP
+├── build.mjs                 esbuild 打包、HTML 外壳、静态资源、平台 ZIP
 ├── icons.mjs                 在 Chromium 中渲染模型预览图
 ├── audit.mjs / range.mjs     模型、图标、道路与动画边界检查
 ├── footpaths-test.mjs        路网、折返、密度与拆路测试
-├── verify-html.mjs           主游戏与二次离线导出的浏览器测试
+├── verify-html.mjs           平台 ZIP 的浏览器测试
 ├── serve.py                  仅提供 public/ 中的产物及下载路由
 ├── examples/
 │   ├── extension.patch       可选练习，含建筑、人物、动画及点击彩蛋
@@ -151,7 +151,7 @@ npm run build
 | 道路、绿化、路灯 | `node icons.mjs --outdoor` | 合并户外小图，保留原图鉴大图 |
 | 基础建筑、删除或迁移 ID、全局渲染变化 | `node icons.mjs` | 完整重建两套图，清掉旧键 |
 
-如果另建模型文件，最省事的办法是把它导出的定义并入已有扩展数组，并在模块加载时完成注册。若新增独立数组，还要把它接到 `world.groups`、`audit.mjs`、`range.mjs` 和 `build.mjs` 的 `volumes`。`volumes` 按文件名读取同名导出。图鉴由构建插件注入 `new-catalog`，保留 `src/gallery.html` 的 `/*bundle*/` 占位符。
+如果另建模型文件，最省事的办法是把它导出的定义并入已有扩展数组，并在模块加载时完成注册。若新增独立数组，还要把它接到 `world.groups`、`audit.mjs` 和 `range.mjs`。
 
 ## 04　增加人物与行走行为
 
@@ -253,43 +253,18 @@ bead(bell,0,-.16,0,.019,tomato)
 - `state.js` 间接导入使用 DOM 的 `render.js`。直接在纯 Node 脚本导入 `state.js` 会遇到 `document is not defined`。批量生成城市可先用纯数据模块做初筛，再用浏览器跑真实加载校验。
 - `examples/sakura.json` 是日式滨海城市「樱汐市」的布局，可用于密集街区测试。源码包覆盖主游戏、星光花街和图鉴。旧版「樱汐市」独立演示页有自己的构建过程，当前包提供它的布局。
 
-## 08　单文件 HTML 与完整发布
-
-### 只发主游戏
-
-安装依赖后，日常改动执行以下两行。若改过静态造型，先按第 03 节更新图片。
+## 08　网页构建与平台发布
 
 ```sh
 npm test
-npm run build:html
-```
-
-`build.mjs` 以 `src/main.js` 为入口，设置 `NIGHT_VIEW=false`，用 esbuild 合并 Three.js、游戏逻辑、图标和图片数据。`public/index.html` 引用同目录的 `game.css` 和 `game.js`。另生成内联样式、脚本及许可的 `public/offline.html`，网页部署时请一起上传这四个文件和整个 `public/assets/` 目录。网页版使用 `assets/cover.webp` 和 `src/sunbay.mp3` 的独立副本，并从 `src/pics.json` 自动拆出缩略图。更换封面时同步更新源码中的 WebP。离线版和夜景版内嵌所有资源。此命令也刷新根目录 `LICENSES.txt`，不会更新旧的图鉴、夜景和源码包。
-
-新增资源尽量走 JS 导入或 data URL。外部字体、CDN、运行时 `fetch('./…')` 和普通相对图片路径会破坏单文件分发。分文件版直接下载同目录的 `offline.html`。单文件版通过 `main.cleanPage()` 再次导出，移除外链和缺少 `three.js authors` 标记的脚本。改打包器或许可证处理后，务必再测试游戏内导出的副本。
-
-**交付城市时另附 JSON。** 独立 HTML 带游戏程序和内置资产，浏览器存档留在原来的来源中。移动本地文件或更换浏览器前，先导出城市。需要开箱即玩的预设可参考 `night.js` 的独立存档前缀和首次载入逻辑，保留主游戏空岛。
-
-### 生成所有版本并提供下载
-
-完整构建需要系统命令行 `zip`。Windows 可在带有 `zip` 的 WSL 中运行完整流程。Python 3 只用于启动可选的本地 HTTP 服务。
-
-```sh
 npm run build
-python3 serve.py
 ```
 
-| 构建产物 | 启动服务后的路径 | 用途 |
-| --- | --- | --- |
-| `public/index.html` | `/` | 主游戏入口，依赖同目录下的 `game.css`、`game.js` 和 `assets/` |
-| `public/sunbay-web.zip` | `/sunbay-web.zip` | 两种构建均生成的平台上传包，根目录含 index.html、game.js、game.css 与 assets/，不含额外下载文件 |
-| `public/offline.html` | `/download` | 离线单文件下载 |
-| `public/night.html` | `/night.html` | 星光花街，独立存档，初次进入街景 |
-| `public/gallery.html` | `/gallery.html` | 独立只读图鉴，可筛选和旋转模型 |
-| `public/AGENTS.md` | `/AGENTS.md` | 以根目录指南为准 |
-| `public/sunbay-source.zip` | `/sunbay-source.zip` | 下次可继续构建的源码和示例 |
+`npm run build:html` 与 `npm run build` 等效。两个命令都只在 `public/` 中生成 `index.html`、`game.js`、`game.css`、`assets/` 和 `sunbay-web.zip`。图鉴与星光花街的源码保留供参考，不再单独发布。
 
-本机访问 `http://localhost:3000/`。`serve.py` 监听 `0.0.0.0:3000`，按 Ctrl+C 停止。只想本机访问时可将监听地址改成 `127.0.0.1`。改完源码要重新构建并刷新浏览器。完整构建会复制 `src/` 和 `examples/`，新增根目录脚本要加入 `build.mjs` 末尾的 ZIP 文件清单。保持这两个目录只包含准备分发的文件。
+`build.mjs` 以 `src/main.js` 为入口，通过 esbuild 打包，复制封面和配乐，从 `src/pics.json` 拆出缩略图，并用 fflate 把本次生成的网页文件打包。新增资源使用相对路径，检查 ZIP 内的文件清单。入口必须位于 ZIP 根目录。城市布局另附 JSON，保留主游戏空岛。
+
+运行 `python3 serve.py` 可在 http://localhost:3000/ 预览，`/download` 提供平台 ZIP。服务监听 `0.0.0.0:3000`，按 Ctrl+C 停止。
 
 ### 浏览器测试和缩略图工具
 
@@ -307,13 +282,13 @@ $env:CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:html
 ```
 
-先构建再运行。测试会自动启动本地临时服务器，在独立浏览器上下文中限制网络请求。它会打开空岛、读取商业缩略图、点击游戏内离线下载，再用下载内容启动并二次导出单文件，检查樱汐市全部放置项和行人设置。自动测试使用本机 HTTP 地址，发布前仍建议断网双击最终文件，实测目标浏览器的 `file://` 下载和存储权限。
+先构建再运行。测试核对 ZIP 的文件清单与内容，从 ZIP 启动临时静态服务，验证菜单、配乐、缩略图、跨午夜、拍照、旧存档和行人设置。
 
 ## 09　可运行练习与交付检查
 
 ### 一次跑通扩展示例
 
-在**新解压的副本**里运行，需 Git、Chromium 及完整构建所需的 `zip`。`examples/extension.patch` 包含第 03、04 节的改动和配套计数，无需再手动粘贴。补丁针对随包原版，后续版本若无法通过 `--check`，按章节对照移植。
+在**新解压的副本**里运行，需 Git 和 Chromium。`examples/extension.patch` 包含第 03、04 节的改动和配套计数，无需再手动粘贴。补丁针对随包原版，后续版本若无法通过 `--check`，按章节对照移植。
 
 ```sh
 npm ci
@@ -325,7 +300,7 @@ npm run build
 npm run test:html
 ```
 
-预期有 211 栋建筑、256 张小图和 105 张图鉴大图。打开 `public/gallery.html`，搜索「海风咖啡屋」，看风车旋转并点击画面触发星星。主游戏的商业分类末页可以建造它。导入示例城市并开启「热闹」，寻找薄荷绿上衣、白色水手帽的访客。练习补丁只应用一次，未应用时主游戏保持原版。
+预期有 211 栋建筑、256 张小图和 105 张图鉴大图。在主游戏的商业分类末页建造海风咖啡屋，看风车旋转并点击触发星星。导入示例城市并开启「热闹」，寻找薄荷绿上衣、白色水手帽的访客。练习补丁只应用一次，未应用时主游戏保持原版。
 
 ### 测试边界
 
@@ -334,7 +309,7 @@ npm run test:html
 | `npm test` | `audit.mjs` 检查 ID、名称、几何、占地、图标、路桥与示例，调用 `range.mjs` 检查动画。`footpaths-test.mjs` 检查路网、拆路重算、密度和大地图。 |
 | 建筑与存档 | 旋转四向，挨着别的地块放置。搬迁、撤销、重做、拆除后无残影。导出后重新导入，位置和方向一致。 |
 | 画面与输入 | 在俯瞰、街景、日落、深夜分别检查模型。拖动高清开关生效，手机窄屏能选卡片和翻页。返回分类后选中的建筑仍在视野内。 |
-| 发布 | `npm run test:html` 通过。完整发布时核对图鉴和夜景，再从 ZIP 解压到空目录执行 `npm ci`、`npm test`、`npm run build:html`。 |
+| 发布 | `npm run test:html` 通过。完整解压 ZIP 后验证根目录的 `index.html` 可启动游戏。 |
 
 ### 快速排错
 
@@ -344,7 +319,6 @@ npm run test:html
 | 卡在 `Verify model previews` | 对照第 03 节的两个预期数量。检查残留旧键、新图尺寸、`fresh` 与 `bay_` 前缀。 |
 | 动画不动或绕错中心 | 先给局部组设转轴，再将构件挂到组下。确认 `userData.spin` 在 `merge` 前存在。 |
 | 行人没有出现 | 检查至少两格正交相连、行人选项不为关。新增路面要提供有效高度。新增服装要检查取模和步长。 |
-| `spawn zip ENOENT` | 系统找不到 `zip`。只要单文件就执行 `npm run build:html`。 |
-| 页面空白或下载后白屏 | 检查 WebGL 2、控制台首条异常、外链请求，以及 `cleanPage` 是否保留了打包脚本。 |
+| 页面空白或下载后白屏 | 检查 WebGL 2、控制台首条异常、ZIP 根目录和资源相对路径。 |
 
 **交接时**说明改了哪些文件、新增的最终 ID、已执行的测试和未验证的平台，附上构建产物。若有影响旧城市的变化，写明备份和迁移步骤。

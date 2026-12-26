@@ -4,6 +4,5 @@ node_modules/
 !/public/game.css
 !/public/game.js
 !/public/assets/
-!/public/offline.html
 .DS_Store
 /.sound/
