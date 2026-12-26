@@ -16,6 +16,35 @@ import {wonders} from './src/wonders.js'
 import {crossover,themes} from './src/crossover/index.js'
 import {seed} from './src/kit.js'
 
+// All four islands must be reachable by car, with no isolated roads or dead ends.
+{
+ const {list}=JSON.parse(readFileSync('examples/roads.json','utf8'))
+ const cells=new Set(list.map(({x,z})=>x+','+z))
+ assert.equal(cells.size,list.length)
+ for(const {id,x,z} of list){
+  assert.ok(roads.some(r=>r.id===id&&r.drive))
+  assert.ok(x>=bounds.west&&x<=bounds.east&&z>=bounds.north&&z<=bounds.south)
+ }
+ const reached=new Set(),queue=[[list[0].x,list[0].z]]
+ while(queue.length){
+  const [x,z]=queue.pop(),key=x+','+z
+  if(reached.has(key))continue
+  reached.add(key)
+  const neighbors=[[x-1,z],[x+1,z],[x,z-1],[x,z+1]].filter(([i,j])=>cells.has(i+','+j))
+  assert.ok(neighbors.length>=2,'Dead end at '+key)
+  queue.push(...neighbors)
+ }
+ assert.deepEqual(reached,cells)
+ // Keep through streets and sizeable blocks on the mainland and each island.
+ for(const z of [-12,-2])for(let x=-21;x<=21;x++)assert.ok(cells.has(x+','+z))
+ for(let z=-25;z<=13;z++)assert.ok(cells.has('36,'+z))
+ for(const [left,top,w,h] of [[4,-1,9,8],[14,-1,7,10],[4,-11,9,9],[-20,-11,8,9],[37,-21,6,5],[37,-9,6,7],[30,6,6,4]]){
+  for(let x=left;x<left+w;x++)for(let z=top;z<top+h;z++){
+   assert.ok(!water(x,z)&&!cells.has(x+','+z),'Blocked starter lot at '+x+','+z)
+  }
+ }
+ console.log('Connected starter roads:',list.length,'tiles,',list.filter(p=>water(p.x,p.z)).length,'over water')
+}
 // Count connected buildable land beyond the original east limit.
 {
  const visited=new Set(),areas=[]

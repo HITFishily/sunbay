@@ -417,3 +417,5 @@ nav.cream{max-width:98vw}
  #skybox{right:46px;top:var(--side);translate:none;--sky-height:calc(100dvh - 30px)}
  .sky-panel.cream{max-width:calc(100vw - 58px)}
 }
+
+#roadPlan{display:block;width:100%;height:auto;border-radius:16px;border:2px solid #fff;box-shadow:0 1px 4px #71401444}

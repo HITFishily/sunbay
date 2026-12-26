@@ -1,4 +1,5 @@
-import {bounds} from './terrain.js'
+import {bounds,coast} from './terrain.js'
+import roadStart from '../examples/roads.json'
 import {storagePrefix,nightTour} from './night.js'
 import {surprise,animateSurprise,clearSurprise} from './surprises.js'
 import {eachPage,recalled,remember,lastPick} from './catalog.js'
@@ -301,6 +302,26 @@ const note=t=>'<p>'+t+'</p>'
 function dialog(title,content){
  $('#modal').innerHTML=`<div class="panel" role="dialog" aria-label="${title}"><div class="heading">${title}${cross}</div>${content}</div>`
 }
+function newMenu(){
+ dialog('选择开局',
+  '<canvas id="roadPlan" width="912" height="576" aria-label="主大陆与四座岛的预制路网"></canvas>'+
+  note('沿岸环路、岛内街道和桥梁已铺好，选个街区开始建造吧。')+
+  row(action('planned','道路已铺好','MapPin','primary'),action('blank','空白地图','TreePine','subtle')))
+ const plan=$('#roadPlan'),ctx=plan.getContext('2d')
+ ctx.scale(plan.width/(bounds.east-bounds.west+4),plan.height/(bounds.south-bounds.north+3))
+ ctx.translate(2-bounds.west,1.5-bounds.north)
+ for(let z=bounds.north-1.5;z<bounds.south+1.5;z+=.25){
+  for(let x=bounds.west-2;x<bounds.east+2;x+=.25){
+   const d=coast(x+.125,z+.125)
+   ctx.fillStyle=d<-.8?'#54bce2':d<0?'#7cdbdf':d<.4?'#fff1bb':'#a5d676'
+   ctx.fillRect(x,z,.25,.25)
+  }
+ }
+ for(const {x,z,id} of roadStart.list){
+  ctx.fillStyle=id==='avenue'?'#97632d':'#537482'
+  ctx.fillRect(x-.5,z-.5,1,1)
+ }
+}
 function loadMenu(){
  dialog('载入存档',
   (hasSave?'<p id="savedTown"></p>'+row(action('continue','继续游戏','Play','primary')):note('当前浏览器还没有自动存档。'))+
@@ -341,10 +362,15 @@ function saveAs(text,mime,name){
 }
 let uploaded=null
 function ask(id){
- if(id==='imported'&&launching&&!hasSave){reset(uploaded);return}
- dialog(id==='imported'?'导入小镇':'创建空白小镇',
- note(id==='imported'?'载入选中的存档将覆盖现在的小镇。':'新建空地将清空当前布局。此操作无法撤销。')+note('想保留现在的小镇，可以先导出一份存档。')+
+ if(launching&&!hasSave){replaceTown(id);return}
+ dialog({imported:'导入小镇',planned:'使用预制路网',blank:'创建空白小镇'}[id],
+ note('当前小镇将被替换，此操作无法撤销。')+note('想保留现在的小镇，可以先导出一份存档。')+
  row(action('export','先导出存档','Download','subtle'),action('confirm-'+id,'确认替换','Check','danger')))
+}
+function replaceTown(id){
+ if(id==='imported')return reset(uploaded)
+ const next=id==='planned'?validate(roadStart):start()
+ reset({...next,sound:town.sound})
 }
 function reset(t){
  if(launching){
@@ -407,7 +433,8 @@ function click(a){
   case 'exitClock':closeClock();break
   case 'time':selectTime(town,Number(arg));save();break
   case 'cycle':town.light=arg;updateClock(town);save();break
-  case 'new':if(hasSave)ask('blank');else reset(town);break
+  case 'new':newMenu();break
+  case 'planned':ask('planned');break
   case 'load':loadMenu();break
   case 'continue':reset(town);break
   case 'settings':settings();break
@@ -440,7 +467,7 @@ function click(a){
    if(uploaded)ask('imported')
    else say('找不到旧版存档')
    break
-  case 'confirm':reset(arg==='imported'?uploaded:{...start(),sound:town.sound});break
+  case 'confirm':replaceTown(arg);break
  }
 }
 function restoreView(){
