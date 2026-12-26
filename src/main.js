@@ -3,7 +3,7 @@ import {surprise,animateSurprise,clearSurprise} from './surprises.js'
 import {eachPage,recalled,remember,lastPick} from './catalog.js'
 import {installWalk} from './walk.js'
 import * as T from 'three'
-import {moving,look,adjust,draw,soft,camera,ground,H,model,grid,keepSharp,setDragClarity} from './render.js'
+import {moving,look,adjust,draw,soft,camera,ground,H,model,grid} from './render.js'
 import {start,board,sync,animate,crowdLevel,setCrowdLevel,defs,groups,cats,key,size,placedModels,canPlace} from './world.js'
 import {load,validate,version,previousTown,route} from './state.js'
 import {initUI,$,btn,ic,num,cross} from './ui.js'
@@ -22,8 +22,7 @@ let photo=false,back=[],forward=[],toastId,safe=true
 // Graphics preferences belong to this browser and survive replacing the town.
 const crowdKey=storagePrefix+'graphics.pedestrians'
 try{setCrowdLevel(Number(localStorage.getItem(crowdKey)??2))}catch{}
-const clarityKey=storagePrefix+'graphics.keepSharp'
-try{setDragClarity(localStorage.getItem(clarityKey)!=='false')}catch{}
+
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const say=(msg,ms=1550)=>{
  let el=$('#toast')
@@ -310,12 +309,8 @@ function loadMenu(){
 }
 function settings(){
  dialog('小镇设置',
- (nightTour?'':musicControl())+row(action('help','操作指南','HelpCircle','subtle'),action('audio',town.sound===false?'音效已关':'音效已开',town.sound===false?'VolumeOff':'Volume2','subtle'))+
+ (nightTour?'':musicControl())+row(action('help','游戏指南','HelpCircle','subtle'),action('audio',town.sound===false?'音效已关':'音效已开',town.sound===false?'VolumeOff':'Volume2','subtle'))+
  (launching?'':row(action('clock','时间与光照','Sun'),action('blank','新建空地','TreePine','subtle')))+
- `<button class="clarity" data-act="clarity" role="switch" aria-checked="${keepSharp}" aria-label="拖动时保持高清" aria-describedby="clarityTip">
-   <span>拖动时保持高清<small id="clarityTip">平移、缩放和旋转时保持原画质。若有卡顿，可关闭此项。</small></span>
-   <span class="track" aria-hidden="true"><span>开</span><span>关</span></span>
- </button>`+
  `<section class="crowd" role="group" aria-label="动态行人">
    <b>动态行人</b><small id="crowdTip">铺两格相连的道路，行人就会出现。</small>
    <div>${['关闭','稀疏','标准','热闹'].map((label,i)=>'<button aria-pressed="'+(i===crowdLevel)+'" data-act="crowd-'+i+'">'+label+'</button>').join('')}</div>
@@ -326,8 +321,15 @@ function settings(){
  note('自动存档只保存在当前浏览器中。更换设备或浏览器前，请先导出存档。')))
 }
 function help(){
- dialog('操作指南',stat('移动视角','拖动地图 / WASD')+stat('缩放','滚轮 / 双指缩放')+stat('旋转视角','Q、E / 右键拖动')+stat('建筑操作','点击已建造的建筑')+stat('旋转建筑','按 R 或点击旋转')+stat('撤销操作','Ctrl + Z')+stat('取消选择','Esc / 右键')+
- note('点街景上方的红披风进入「祖国人模式」。拖动环顾，WASD 飞行，空格上升、C 下降、Shift 加速。也可以长按屏幕按钮或点击小地图飞往目标。按 Esc 返回。')+note('将右侧小人拖到高亮的道路或桥面上，或先点小人再点道路。进入街景后拖动环顾，点击路面或小地图上的道路自动行走，也可以用 WASD 移动，方向键左右转身。按 Esc 或点下方的「退出街景」返回。')+note('「联动」收录 175 栋主题建筑，点主题名可单独浏览。各分类分别记住上次浏览的页码。点页码可以直接跳页。试着点一下建好的八音盒琴行，听听它的回应。')+note('点击底部分类挑选建筑。绿色区域可以放置，红色区域已被占用或超出陆地。手机上先点选地块，再点「放置」。')+note('行人会沿相连的道路和桥面散步。打开设置可调节人流密度，选择「关闭」可隐藏行人。')+note('在「绿化」里点「路灯」可查看 8 种灯。日落后路灯会逐渐亮起。点侧边栏里的时钟，拖动「路灯亮度」调节夜景。')+note('选择道路后按住拖动，可以一次铺好多格，经过河流会自动建桥。修路时可用右键或双指移动地图。')+row(launching?action('close','返回主菜单','ChevronLeft'):action('settings','返回设置','ChevronLeft')))
+ const guide=[
+  ['House','自由建造','发挥想象力，自由摆放建筑，打造属于你的美丽城市。'],
+  ['Navigation','祖国人模式','点红披风起飞，从空中俯瞰整座城市。'],
+  ['MapPin','街景模式','把小人拖到路上，沿着自己设计的街道散步。'],
+  ['Sunrise','昼夜系统','点时钟选择喜欢的时刻，或让昼夜自然交替。']
+ ]
+ dialog('游戏指南',guide.map(([icon,title,text])=>
+  `<div class="guideItem">${ic(icon,20)}<div><b>${title}</b><p>${text}</p></div></div>`).join('')+
+  row(launching?action('close','返回主菜单','ChevronLeft'):action('settings','返回设置','ChevronLeft')))
 }
 function download(href,name){
  let a=document.createElement('a');a.download=name;a.href=href;document.body.append(a);a.click();a.remove()
@@ -414,12 +416,6 @@ function click(a){
    try{localStorage.setItem(crowdKey,String(crowdLevel))}
    catch{say('当前浏览器无法保存行人设置，本次游玩仍然有效')}
    break
-  case 'clarity':
-   setDragClarity(!keepSharp)
-   $('.clarity').setAttribute('aria-checked',String(keepSharp))
-   try{localStorage.setItem(clarityKey,String(keepSharp))}
-   catch{say('当前浏览器无法保存画质设置，本次游玩仍然有效')}
-   break
   case 'town':{
    const counts={road:0,green:0,build:0}
    for(let p of town.list){const c=defs[p.id].cat;counts[c==='road'||c==='green'?c:'build']++}
@@ -455,18 +451,18 @@ function center(){
  Object.assign(look,{x:focus.x,z:focus.z+.54,angle:.641,pitch:.69,span:innerWidth<innerHeight?Math.min(19,11.8*innerHeight/innerWidth):13.3})
  changedView()
 }
-function changedView(interacting=false){
+function changedView(){
  look.x=clamp(look.x,-24,24);look.z=clamp(look.z,-25,13)
  look.span=clamp(look.span,4,39)
- adjust(interacting)
+ adjust()
  if(touchPoint){touchPoint=null;tray()}
  if(mode!=='inspect')clearPreview()
 }
-function zoom(f,x=innerWidth/2,y=innerHeight/2,interacting=false){
+function zoom(f,x=innerWidth/2,y=innerHeight/2){
  const before=ground(x,y)
- look.span=clamp(look.span*f,4,39);adjust(interacting)
+ look.span=clamp(look.span*f,4,39);adjust()
  const after=ground(x,y)
- look.x+=before.x-after.x;look.z+=before.z-after.z;changedView(interacting)
+ look.x+=before.x-after.x;look.z+=before.z-after.z;changedView()
 }
 function orbit(diff){look.angle+=diff;changedView()}
 let lastPoint=null
@@ -493,7 +489,7 @@ function pinchData(){
 function pan(x,y,ox,oy){
  const a=ground(ox,oy),b=ground(x,y)
  look.x+=a.x-b.x;look.z+=a.z-b.z
- changedView(true)
+ changedView()
 }
 function pointerMove(e){
  let x=e.clientX,y=e.clientY
@@ -501,7 +497,7 @@ function pointerMove(e){
  if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x,y})
  if(pointers.size>=2){
   let a=pinchData()
-  if(pinch){zoom(pinch.d/a.d,a.x,a.y,true);pan(a.x,a.y,pinch.x,pinch.y)}
+  if(pinch){zoom(pinch.d/a.d,a.x,a.y);pan(a.x,a.y,pinch.x,pinch.y)}
   pinch=a;return
  }
  if(!drag){if(e.pointerType!=='touch'&&!skipUp)showPreview(x,y);return}
@@ -509,7 +505,7 @@ function pointerMove(e){
  if(drag.road){showPreview(x,y);return}
  if(drag.moved){
   if(drag.button===2&&mode!=='build'){
-   look.angle-=(x-drag.oldX)*.007;look.pitch=clamp(look.pitch+(y-drag.oldY)*.005,.42,1.27);changedView(true)
+   look.angle-=(x-drag.oldX)*.007;look.pitch=clamp(look.pitch+(y-drag.oldY)*.005,.42,1.27);changedView()
   }else pan(x,y,drag.oldX,drag.oldY)
   drag.oldX=x;drag.oldY=y
  }
@@ -558,7 +554,7 @@ function bind(){
  canvas.addEventListener('pointerleave',()=>{if(!drag&&!touchPoint&&mode!=='inspect')clearPreview()})
  canvas.addEventListener('wheel',e=>{
   e.preventDefault()
-  zoom(Math.exp(clamp(e.deltaY,-180,180)*.00113),e.clientX,e.clientY,true)
+  zoom(Math.exp(clamp(e.deltaY,-180,180)*.00113),e.clientX,e.clientY)
  },{passive:false})
  window.addEventListener('resize',()=>{if(mode==='shop'&&cat)page=recalled(shelfKey(),shelf());tray();changedView()})
  window.addEventListener('keydown',e=>{

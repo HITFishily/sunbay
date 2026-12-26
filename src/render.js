@@ -213,12 +213,7 @@ export function model(item,mask=0){
  }
  return modelCache.get(key).clone()
 }
-let changed=true,shadow=true,needsHigh=true,lastDrag=-Infinity
-export let keepSharp=true
-export function setDragClarity(enabled){
- keepSharp=enabled
- lastDrag=-Infinity
-}
+let changed=true,shadow=true
 const screen=document.querySelector('#game')
 function createRenderer(){
  try{
@@ -340,8 +335,7 @@ export function frame(cam,span,w,h,x,y,z,angle,pitch){
  cam.position.set(x+80*Math.sin(angle)*Math.cos(pitch),y+80*Math.sin(pitch),z+80*Math.cos(angle)*Math.cos(pitch))
  cam.lookAt(x,y,z);cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
-export function adjust(interacting=false){
- if(interacting&&!keepSharp)lastDrag=performance.now()
+export function adjust(){
  frame(camera,look.span,innerWidth,innerHeight,look.x,0,look.z,look.angle,look.pitch);dirty()
 }
 export function ground(x,y,alt=0){
@@ -351,8 +345,8 @@ export function ground(x,y,alt=0){
  v.y=alt;return v
 }
 let sunAt=new V(999,0,0),lightScale=0
-function size(opt){
- let d=Math.min(opt?0.72:2,opt?(soft?.60:1):Math.sqrt((soft?2160000:5600000)/(innerWidth*innerHeight)))
+function size(){
+ let d=Math.min(2,Math.sqrt((soft?2160000:5600000)/(innerWidth*innerHeight)))
  let w=Math.round(innerWidth*d),h=Math.round(innerHeight*d)
  if(raw.width!==w||raw.height!==h){
   raw.setSize(w,h);baked.setSize(w,h)
@@ -365,17 +359,17 @@ function setOutputSize(){
  let f=Math.min(devicePixelRatio,2)
  if(screen.width!==Math.round(innerWidth*f)||screen.height!==Math.round(innerHeight*f))renderer.setSize(Math.round(innerWidth*f),Math.round(innerHeight*f),false)
 }
-function renderBase(low){
- size(low)
+function renderBase(){
+ size()
  screenUniforms.fromClip.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
  scene.overrideMaterial=surfaceMat
  renderer.setRenderTarget(raw);renderer.clear();renderer.render(scene,camera)
  scene.overrideMaterial=null
  screenUniforms.scale.value=raw.height/look.span
  screenUniforms.bare.value=scene.children.length===1?1:0
- screenUniforms.filtering.value=low||scene.children.length===1?0:1
+ screenUniforms.filtering.value=scene.children.length===1?0:1
  renderer.setRenderTarget(baked);renderer.clear();renderer.render(aoPass,clip)
- changed=false;needsHigh=low;lightChanged=true
+ changed=false;lightChanged=true
 }
 function updateShadow(center,range,street=false){
  if((street||!screenUniforms.bare.value||lightScale===0)&&(shadow||sunAt.distanceTo(center)>range*.10||Math.abs(range-lightScale)>range*.20)){
@@ -464,12 +458,11 @@ const skyQuad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
 }))
 skyQuad.frustumCulled=false;skyScene.add(skyQuad)
 let atStreet=false
-export function streetCamera(view,interacting=false){
+export function streetCamera(view){
  if(!view){
-  atStreet=false;shadow=true;lastDrag=-Infinity;adjust();return
+  atStreet=false;shadow=true;adjust();return
  }
  if(!atStreet){atStreet=true;shadow=true;streetVars.cloudsTex.value??=cloudsTexture()}
- if(interacting&&!keepSharp)lastDrag=performance.now()
  eye.position.set(view.x,view.y??.364,view.z)
  eye.rotation.set(view.pitch,view.yaw,0,'YXZ')
  eye.fov=view.fov;eye.aspect=innerWidth/innerHeight
@@ -486,11 +479,11 @@ const streetCopy=pass(`
  }`)
 screenUniforms.streetColor={value:streetTarget.texture}
 screenUniforms.streetDepth={value:streetTarget.depthTexture}
-function renderStreet(low){
+function renderStreet(){
  const active=pedestrians.count>0||vehicles.children.length>0||moving.children.some(o=>o.isMesh||o.children.length>0)
- if(!changed&&!lightChanged&&!active&&!needsHigh)return
- if(changed||lightChanged||(!low&&needsHigh)){
-  const factor=low?.72:Math.min(soft?1.25:2,Math.sqrt((soft?1640000:5400000)/(innerWidth*innerHeight)))
+ if(!changed&&!lightChanged&&!active)return
+ if(changed||lightChanged){
+  const factor=Math.min(soft?1.25:2,Math.sqrt((soft?1640000:5400000)/(innerWidth*innerHeight)))
   streetTarget.setSize(Math.round(innerWidth*factor),Math.round(innerHeight*factor))
   setOutputSize()
   updateShadow(new V(eye.position.x,0,eye.position.z),Math.max(27,eye.position.y*3),true)
@@ -498,7 +491,7 @@ function renderStreet(low){
   renderer.render(skyScene,clip)
   scene.overrideMaterial=streetMat
   renderer.render(scene,eye);scene.overrideMaterial=null
-  changed=false;lightChanged=false;needsHigh=low
+  changed=false;lightChanged=false
  }
  renderer.setRenderTarget(null)
  renderer.clear();renderer.render(streetCopy,clip)
@@ -509,9 +502,8 @@ function renderStreet(low){
 
 let hadMoving=false
 export function draw(){
- const low=!keepSharp&&performance.now()-lastDrag<180
- if(atStreet){renderStreet(low);return}
- if(changed||(!low&&needsHigh))renderBase(low)
+ if(atStreet){renderStreet();return}
+ if(changed)renderBase()
  const active=pedestrians.count>0||vehicles.children.length>0||moving.children.some(o=>o.isMesh||o.children.length>0)
  if(!lightChanged&&!active&&!hadMoving)return
  hadMoving=active

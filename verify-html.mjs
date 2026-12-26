@@ -60,6 +60,7 @@ async function check(city){
   return route.abort()
  })
  if(city)await page.addInitScript(({key,city})=>localStorage.setItem(key,JSON.stringify(city)),{key,city})
+ await page.addInitScript(()=>localStorage.setItem('sunbay.graphics.keepSharp','false'))
  await page.goto(url)
  await page.waitForSelector('#launch')
  const action=name=>page.locator('[data-act="'+name+'"]:visible').first().click()
@@ -68,10 +69,14 @@ async function check(city){
  assert.ok(!requests.has('assets/sunbay.mp3'))
  assert.ok(![...requests].some(path=>path.startsWith('assets/icons/')))
  await action('help')
+ const guide=await page.locator('#modal .guideItem p').allTextContents()
+ assert.equal(guide.length,4)
+ assert.ok(guide.every(text=>/^[^。]+。$/.test(text)))
  await page.waitForFunction(()=>window.theme?.currentTime>0)
  assert.equal(requests.has('assets/sunbay.mp3'),true)
  await action('close')
  await action('settings')
+ assert.equal(await page.locator('[data-act=clarity]').count(),0)
  await page.locator('.musicLevel input').press('Home')
  await page.locator('.musicLevel input').press('ArrowRight')
  assert.equal(await page.locator('.musicLevel output').textContent(),'1%')
@@ -243,6 +248,10 @@ async function check(city){
   }
  }
  await action('settings')
+ assert.equal(await page.locator('[data-act=clarity]').count(),0)
+ await page.locator('#modal [data-act=help]').click()
+ assert.deepEqual(await page.locator('#modal .guideItem p').allTextContents(),guide)
+ await page.locator('#modal [data-act=settings]').click()
  assert.equal(await page.locator('[data-act="offline"],[data-act="atlas"],[data-act="code"]').count(),0)
  if(city){
   await action('crowd-3')

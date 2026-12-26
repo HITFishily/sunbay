@@ -278,9 +278,9 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
   ctx.beginPath();ctx.moveTo(0,-.64);ctx.lineTo(.45,.4);ctx.lineTo(0,.21);ctx.lineTo(-.45,.4);ctx.closePath()
   ctx.fillStyle='#1787cb';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=.12;ctx.stroke();ctx.restore()
  }
- function refresh(interacting=false){
+ function refresh(){
   view.pitch=clamp(view.pitch,flight?-Math.PI/2:-1.29,1.43)
-  streetCamera(view,interacting);drawMap();guides()
+  streetCamera(view);drawMap();guides()
  }
  function move(dx,dz){
   // Keep the eye on connected roads, allowing a little room on either sidewalk.
@@ -298,7 +298,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
   if(!active)return
   const held=k=>pressed.has(k)||[...touchKeys.values()].includes(k)
   if(flight){
-   if(flight.tick(dt,held))refresh(true)
+   if(flight.tick(dt,held))refresh()
    return
   }
   const forward=+held('w')-held('s'),side=+held('d')-held('a'),turn=+held('left')-held('right')
@@ -309,7 +309,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    const dist=step*(held('shift')?2.1:1.09)/Math.max(1,Math.hypot(forward,side))
    const c=Math.cos(view.yaw),s=Math.sin(view.yaw)
    move((side*c-forward*s)*dist,(-forward*c-side*s)*dist)
-   refresh(true)
+   refresh()
   }else if(travel.length){
    const target=travel[0],dx=target.x-view.x,dz=target.z-view.z
    const d=Math.hypot(dx,dz),fraction=Math.min(1,step*1.62/Math.max(d,.001))
@@ -319,7 +319,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    }
    view.x+=dx*fraction;view.z+=dz*fraction
    if(fraction===1)travel.shift()
-   refresh(true)
+   refresh()
   }
  }
  function releaseAll(){flight?.stop();pressed.clear();touchKeys.clear();touches.clear();lookDrag=null;travel=[];if(active){drawMap();guides()}}
@@ -345,7 +345,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    touches.set(e.pointerId,{x,y})
    if(touches.size>=2){
     const gap=spread();view.fov=clamp(view.fov*(lookDrag.distance||gap)/gap,43,96)
-    lookDrag.distance=gap;turned=true;refresh(true);return
+    lookDrag.distance=gap;turned=true;refresh();return
    }
    if(lookDrag.id!==e.pointerId)return
    const dx=x-lookDrag.x,dy=y-lookDrag.y
@@ -354,7 +354,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    // Grab the scene: dragging the panorama to the right looks left.
    const sensitivity=view.fov*Math.PI/180/Math.min(innerHeight,innerWidth*1.12)
    view.yaw+=dx*sensitivity*1.22;view.pitch+=dy*sensitivity
-   lookDrag.x=x;lookDrag.y=y;refresh(true)
+   lookDrag.x=x;lookDrag.y=y;refresh()
   }else if(e.type==='pointerup'||e.type==='pointercancel'){
    touches.delete(e.pointerId)
    if(!flight&&!touches.size&&lookDrag&&e.type==='pointerup'&&!turned){
@@ -372,7 +372,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
   if(!active)return
   e.stopImmediatePropagation();e.preventDefault()
   if(flight){flight.lift(clamp(-e.deltaY*.018,-4,4));return}
-  view.fov=clamp(view.fov+e.deltaY*.035,43,96);refresh(true)
+  view.fov=clamp(view.fov+e.deltaY*.035,43,96);refresh()
  },{capture:true,passive:false})
  function keyboard(e){
   if(!active&&!picking)return

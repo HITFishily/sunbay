@@ -45,7 +45,7 @@ export function showLaunch(){
  ${btn('new',ic('Plus',26)+'新的游戏','新的游戏','begin')}
  ${btn('load',ic('BookOpen',24)+'载入存档','载入存档','resume')}
  ${btn('settings',ic('Settings',19)+'设置','设置','')}
- ${btn('help',ic('HelpCircle',19)+'操作指南','操作指南','')}
+ ${btn('help',ic('HelpCircle',19)+'游戏指南','游戏指南','')}
  </div>`
  $('#modal').before(menu)
 }
