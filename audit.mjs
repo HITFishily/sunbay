@@ -1,5 +1,5 @@
 import {boulevard} from './src/night.js'
-import {water} from './src/terrain.js'
+import {water,terrain} from './src/terrain.js'
 import {roads} from './src/roads.js'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -15,6 +15,22 @@ import {district} from './src/district.js'
 import {wonders} from './src/wonders.js'
 import {crossover,themes} from './src/crossover/index.js'
 import {seed} from './src/kit.js'
+
+// Keep the open sea outside the terrain to prevent depth fighting in flight.
+{
+ const tiles=terrain().children.slice(),sea=tiles.pop()
+ const bounds=new Box3()
+ for(const tile of tiles)bounds.expandByObject(tile)
+ const {index,attributes:{position,normal}}=sea.geometry
+ for(let i=0;i<index.count;i+=3){
+  const ids=[index.getX(i),index.getX(i+1),index.getX(i+2)]
+  assert.ok(ids.every(j=>normal.getY(j)>.99),'Sea must face up')
+  assert.ok([0,2].some(axis=>{
+   const coords=ids.map(j=>position.getComponent(j,axis))
+   return Math.max(...coords)<=bounds.min.getComponent(axis)||Math.min(...coords)>=bounds.max.getComponent(axis)
+  }),'Sea overlaps terrain')
+ }
+}
 let set=new Set(),names=new Set(),models=new Set(),pics=JSON.parse(readFileSync('./src/pics.json'))
 for (const group of [residences,boutiques,district,wonders]) assert.equal(group.length,26)
 assert.equal(crossover.length,175)

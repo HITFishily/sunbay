@@ -400,3 +400,29 @@ nav.cream{max-width:98vw}
 @media(max-width:570px){
  .themes{grid-template-columns:repeat(4,1fr)}
 }
+
+/* Flight uses the street camera HUD, with a second row of altitude controls. */
+#flyer{background:linear-gradient(#4f9beb,#a5efff);margin-bottom:14px;isolation:isolate}
+#flyer svg{width:114%;height:114%;position:absolute;bottom:2px;filter:drop-shadow(0 2px 1px #6c374755)}
+#flyer b{position:absolute;top:calc(100% - 6px);font-size:12px;background:var(--cream);color:#9b2d29;border:1px solid #af763a;border-radius:18px;box-shadow:0 2px #80502479;padding:1px 5px}
+#flightKeys{display:none}
+.flying #flightKeys{position:absolute;display:flex;bottom:calc(var(--side) + 113px);right:var(--side);gap:6px;--sz:50px}
+#flightKeys button{flex-direction:column;gap:0;font-size:12px;touch-action:none}
+#flightKeys svg{transform:rotate(-90deg)}
+#flightKeys [data-move=sink] svg{transform:rotate(90deg)}
+#flightKeys [data-move=shift]{background:linear-gradient(#fc7852,#be283a);color:white}
+#skybox:not(:empty)~#walking #flightKeys{visibility:hidden}
+@media(max-width:800px),(max-height:600px){
+ #flyer b{font-size:11px;padding:1px 3px}
+ .flying #flightKeys{--sz:44px;bottom:calc(var(--side) + 101px)}
+}
+@media(max-width:520px),(max-height:470px){
+ .flying #flightKeys{--sz:42px;bottom:calc(var(--side) + 93px);gap:4px}
+ .flying .map-return{font-size:12px;padding:0 7px}
+ .flying #toast{white-space:normal;width:max-content;top:18%}
+}
+@media(max-height:600px){
+ #walker,#flyer{position:absolute;right:calc(var(--sz) + 13px)}
+ #walker{top:calc(var(--sz) + 28px)}
+ #flyer{top:0}
+}

@@ -420,7 +420,9 @@ const streetMat=new T.ShaderMaterial({
     c+=vec3(.033,.018,.009)*(.5-.5*n.y)*(1.-night);
    }
    c=mix(vec3(dot(c,vec3(.24,.59,.17))),c,1.06);
-   float fog=1.-exp(-.013*d-.00069*d*d);
+   // Thin the ground haze overhead, retaining a soft sea horizon.
+   float depth=d/mix(1.,2.6,smoothstep(.4,12.,eyePos.y));
+   float fog=max(1.-exp(-.013*depth-.00069*depth*depth),smoothstep(63.,103.,d));
    gl_FragColor=vec4(mix(c,horizon(),fog),1.);
    #ifdef WALKING_PERSON
    if(visitorFade<.01)discard;
@@ -468,7 +470,7 @@ export function streetCamera(view,interacting=false){
  }
  if(!atStreet){atStreet=true;shadow=true;streetVars.cloudsTex.value??=cloudsTexture()}
  if(interacting&&!keepSharp)lastDrag=performance.now()
- eye.position.set(view.x,.364,view.z)
+ eye.position.set(view.x,view.y??.364,view.z)
  eye.rotation.set(view.pitch,view.yaw,0,'YXZ')
  eye.fov=view.fov;eye.aspect=innerWidth/innerHeight
  eye.updateProjectionMatrix();eye.updateMatrixWorld()
@@ -491,7 +493,7 @@ function renderStreet(low){
   const factor=low?.72:Math.min(soft?1.25:2,Math.sqrt((soft?1640000:5400000)/(innerWidth*innerHeight)))
   streetTarget.setSize(Math.round(innerWidth*factor),Math.round(innerHeight*factor))
   setOutputSize()
-  updateShadow(new V(eye.position.x,0,eye.position.z),27,true)
+  updateShadow(new V(eye.position.x,0,eye.position.z),Math.max(27,eye.position.y*3),true)
   renderer.setRenderTarget(streetTarget);renderer.clear()
   renderer.render(skyScene,clip)
   scene.overrideMaterial=streetMat

@@ -1,3 +1,4 @@
+import {takeoff,flightIcon} from './flight.js'
 import * as T from 'three'
 import {ground,moving,look,streetCamera,streetPoint,streetScreen} from './render.js'
 import {coast,water} from './terrain.js'
@@ -32,12 +33,21 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
  walker.id='walker';walker.className='round';walker.title='拖到道路上进入街景'
  walker.setAttribute('aria-label','街景 · 拖动小人到道路')
  walker.innerHTML=icon+'<b>街景</b>'
- $('.right').prepend(walker)
+ const flyer=document.createElement('button')
+ flyer.id='flyer';flyer.className='round';flyer.title='祖国人模式'
+ flyer.setAttribute('aria-label','祖国人模式');flyer.innerHTML=flightIcon
+ $('.right').prepend(flyer,walker)
+ let flight=null
  const controls=document.createElement('section');controls.id='walking'
  controls.innerHTML=`
   ${btn('returnMap',ic('ChevronLeft',21,3.4)+'退出街景','退出街景','cream map-return')}
   <div id="walkmap" class="cream"><canvas id="minimap" width="348" height="260" aria-label="附近的道路，点击可沿路前往" title="点选地图上的道路，沿路前往"></canvas><span id="streetLabel"></span></div>
   <div id="walkkeys">${[['w',0,'前进'],['left',-90,'左转'],['s',180,'后退'],['right',90,'右转']].map(([move,angle,name])=>`<button class="round" data-move="${move}" title="${name}" aria-label="${name}"><span style="transform:rotate(${angle}deg)">${ic('ChevronRight',26,3.4)}</span></button>`).join('')}</div>
+  <div id="flightKeys">
+   <button class="round" data-move="rise" aria-label="上升" title="上升 · 空格">${ic('ChevronRight',22)}上升</button>
+   <button class="round" data-move="sink" aria-label="下降" title="下降 · C">${ic('ChevronRight',22)}下降</button>
+   <button class="round" data-move="shift" title="按住加速 · Shift">加速</button>
+  </div>
   <div id="streetArrows"></div>
  `
  $('#hud').append(controls)
@@ -94,6 +104,22 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
   target.visible=!!pin
   if(pin)target.position.set(pin.x,.055,pin.z)
  }
+ const back=controls.querySelector('.map-return')
+ const walkBack=back.innerHTML
+ const map=$('#minimap'),ctx=map.getContext('2d')
+ const mapHint=map.title,mapLabel=map.getAttribute('aria-label')
+ flyer.onclick=()=>{
+  cancel();prepare();releaseAll()
+  flight=takeoff(view,look)
+  active=true
+  document.body.classList.add('walking','flying')
+  back.innerHTML=ic('ChevronLeft',21,3.4)+'退出飞行'
+  back.setAttribute('aria-label','退出飞行');back.title='退出飞行'
+  map.title='点击飞往目标位置';map.setAttribute('aria-label',map.title)
+  arrows.replaceChildren()
+  refresh()
+  say(matchMedia('(pointer: coarse)').matches?'拖动环顾 · 长按升降 · 点小地图飞往目的地':'WASD 飞行 · 空格上升 · C 下降 · Shift 加速 · 拖动环顾',3800)
+ }
  function enter(p){
   cancel();closeClock()
   if(!p)return
@@ -114,7 +140,12 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
  }
  function exit(){
   if(!active)return
-  closeClock();releaseAll();active=false;document.body.classList.remove('walking')
+  closeClock();releaseAll();active=false;document.body.classList.remove('walking','flying')
+  if(flight){
+   flight=null;delete view.y
+   back.innerHTML=walkBack;back.title='退出街景';back.setAttribute('aria-label',back.title)
+   map.title=mapHint;map.setAttribute('aria-label',mapLabel)
+  }
   $('#toast').hidden=true;streetCamera(null)
  }
  function endDrop(x,y){
@@ -163,6 +194,11 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
  }
  const arrows=$('#streetArrows')
  function guides(){
+  if(flight){
+   const text='高度 '+view.y.toFixed(1)+' 格'
+   if($('#streetLabel').textContent!==text)$('#streetLabel').textContent=text
+   return
+  }
   const p=here()
   if(!p)return
   const id=key(p.x,p.z)
@@ -186,8 +222,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    }
   }
  }
- const map=$('#minimap'),ctx=map.getContext('2d')
- const scale=25
+ const scale=25,airScale=5
  // Bake a cartographic view of the very same coastline once, at ten samples per tile.
  let coastMap
  function prepareMap(){
@@ -204,6 +239,10 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
  }
  map.onclick=e=>{
   const rect=map.getBoundingClientRect()
+  if(flight){
+   flight.go(((e.clientX-rect.left)/rect.width-.5)*map.width/airScale,((e.clientY-rect.top)/rect.height-.5)*map.height/airScale-5)
+   return
+  }
   const x=Math.round(view.x+((e.clientX-rect.left)/rect.width-.5)*map.width/scale)
   const z=Math.round(view.z+((e.clientY-rect.top)/rect.height-.5)*map.height/scale)
   const goal=road(x,z)
@@ -211,12 +250,15 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
   else say('点选小地图上的道路，沿路前往')
  }
  function drawMap(){
-  ctx.save();ctx.translate(174,130);ctx.scale(scale,scale)
+  ctx.save();ctx.translate(174,130);ctx.scale(flight?airScale:scale,flight?airScale:scale)
   if(!coastMap)prepareMap()
-  ctx.translate(-view.x,-view.z)
+  if(flight){
+   ctx.fillStyle='#55afdd';ctx.fillRect(-35,-26,70,52)
+   ctx.translate(0,5)
+  }else ctx.translate(-view.x,-view.z)
   ctx.drawImage(coastMap,-32,-32,64,64)
   for(const p of getTown().list){
-   if(Math.abs(p.x-view.x)>11||Math.abs(p.z-view.z)>10)continue
+   if(!flight&&(Math.abs(p.x-view.x)>11||Math.abs(p.z-view.z)>10))continue
    const d=defs[p.id],[w,h]=size(d,p.r)
    ctx.fillStyle={road:'#fffaf0',home:'#ef9468',civic:'#65a5cd',green:'#50a866',landmark:'#ac87ca',crossover:'#e36aaa',shop:'#efb44e'}[d.cat]
    const g=d.cat==='road'?-.021:.06
@@ -229,13 +271,18 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    const dest=travel[travel.length-1]
    ctx.beginPath();ctx.arc(dest.x,dest.z,.36,0,Math.PI*2);ctx.fillStyle='#f26334';ctx.fill()
   }
+  if(flight?.target){
+   const {x,z}=flight.target
+   ctx.beginPath();ctx.arc(x,z,1.4,0,Math.PI*2);ctx.fillStyle='#de3542';ctx.fill()
+  }
   ctx.translate(view.x,view.z);ctx.rotate(-view.yaw)
+  if(flight)ctx.scale(4,4)
   ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,2.1,-2.24,-.9);ctx.fillStyle='#1185d75a';ctx.fill()
   ctx.beginPath();ctx.moveTo(0,-.64);ctx.lineTo(.45,.4);ctx.lineTo(0,.21);ctx.lineTo(-.45,.4);ctx.closePath()
   ctx.fillStyle='#1787cb';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=.12;ctx.stroke();ctx.restore()
  }
  function refresh(interacting=false){
-  view.pitch=clamp(view.pitch,-1.29,1.43)
+  view.pitch=clamp(view.pitch,flight?-Math.PI/2:-1.29,1.43)
   streetCamera(view,interacting);drawMap();guides()
  }
  function move(dx,dz){
@@ -253,6 +300,10 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
  function walk(dt){
   if(!active)return
   const held=k=>pressed.has(k)||[...touchKeys.values()].includes(k)
+  if(flight){
+   if(flight.tick(dt,held))refresh(true)
+   return
+  }
   const forward=+held('w')-held('s'),side=+held('d')-held('a'),turn=+held('left')-held('right')
   const step=Math.min(dt,.24)
   if(forward||side||turn){
@@ -274,7 +325,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    refresh(true)
   }
  }
- function releaseAll(){pressed.clear();touchKeys.clear();touches.clear();lookDrag=null;travel=[];if(active){drawMap();guides()}}
+ function releaseAll(){flight?.stop();pressed.clear();touchKeys.clear();touches.clear();lookDrag=null;travel=[];if(active){drawMap();guides()}}
  function pointer(e){
   const x=e.clientX,y=e.clientY
   if(picking){
@@ -309,7 +360,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    lookDrag.x=x;lookDrag.y=y;refresh(true)
   }else if(e.type==='pointerup'||e.type==='pointercancel'){
    touches.delete(e.pointerId)
-   if(!touches.size&&lookDrag&&e.type==='pointerup'&&!turned){
+   if(!flight&&!touches.size&&lookDrag&&e.type==='pointerup'&&!turned){
     const q=streetPoint(x,y)
     if(q)plan(road(Math.round(q.x),Math.round(q.z)))
    }
@@ -323,6 +374,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
  canvas.addEventListener('wheel',e=>{
   if(!active)return
   e.stopImmediatePropagation();e.preventDefault()
+  if(flight){flight.lift(clamp(-e.deltaY*.018,-4,4));return}
   view.fov=clamp(view.fov+e.deltaY*.035,43,96);refresh(true)
  },{capture:true,passive:false})
  function keyboard(e){
@@ -335,11 +387,15 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    return
   }
   if(picking){if(!['Tab','Enter',' '].includes(e.key))e.stopImmediatePropagation();return}
-  if(e.target.type==='range'&&e.type==='keydown'&&!['a','s','d','w','q','e'].includes(e.key.toLowerCase()))return
+  if(e.target.type==='range'&&e.type==='keydown'&&!['a','s','d','w','q','e','c',' '].includes(e.key.toLowerCase()))return
   if((e.altKey||e.ctrlKey||e.metaKey)&&e.type==='keydown')return
   let k=e.key.toLowerCase()
   k=({arrowup:'w',arrowdown:'s',arrowleft:'left',arrowright:'right',q:'left',e:'right'})[k]||k
-  if(!['w','s','a','d','left','right','shift'].includes(k)){
+  if(flight){
+   if(k===' ')k='rise'
+   if(k==='c')k='sink'
+  }
+  if(!['w','s','a','d','left','right','shift','rise','sink'].includes(k)){
    if(['+','-','=','h','r'].includes(k))e.stopImmediatePropagation()
    return
   }
