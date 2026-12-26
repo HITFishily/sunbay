@@ -1,8 +1,8 @@
-import {Settings, Camera, Move, RotateCw, House, Undo2, Redo2, X, ChevronRight, ChevronLeft, Check, Plus, Minus, Copy, Download, Upload, Volume2, VolumeOff, Pause, Play, FastForward, Pencil, Trash2, MapPin, HelpCircle, BookOpen, Sunrise, Sun, Moon, Clock3, Expand, SquareArrowOutUpRight, Navigation, TreePine, CircleAlert, Lightbulb, Star} from 'lucide'
+import {Settings, Camera, Move, RotateCw, House, Undo2, Redo2, X, ChevronRight, ChevronLeft, Check, Plus, Copy, Download, Upload, Volume2, VolumeOff, Pause, Play, FastForward, Pencil, Trash2, MapPin, HelpCircle, BookOpen, Sunrise, Sun, Moon, Clock3, Expand, SquareArrowOutUpRight, Navigation, TreePine, CircleAlert, Lightbulb, Star} from 'lucide'
 import {art} from './art.js'
 import {cats} from './world.js'
 export const $=q=>document.querySelector(q)
-const list={Settings,Camera,Move,RotateCw,House,Undo2,Redo2,X,ChevronRight,ChevronLeft,Check,Plus,Minus,Copy,Download,Upload,Volume2,VolumeOff,Pause,Play,FastForward,Pencil,Trash2,MapPin,HelpCircle,BookOpen,Sunrise,Sun,Moon,Clock3,Expand,SquareArrowOutUpRight,Navigation,TreePine,CircleAlert,Lightbulb,Star}
+const list={Settings,Camera,Move,RotateCw,House,Undo2,Redo2,X,ChevronRight,ChevronLeft,Check,Plus,Copy,Download,Upload,Volume2,VolumeOff,Pause,Play,FastForward,Pencil,Trash2,MapPin,HelpCircle,BookOpen,Sunrise,Sun,Moon,Clock3,Expand,SquareArrowOutUpRight,Navigation,TreePine,CircleAlert,Lightbulb,Star}
 export const ic=(key,n=22,sw=2.7)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+list[key].map(([t,a])=>'<'+t+' '+Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'
 export const num=n=>Math.floor(n).toLocaleString('en-US')
 export const btn=(act,content,label,cls='round')=>`<button class="${cls}" data-act="${act}" title="${label}" aria-label="${label}">${content}</button>`
@@ -16,20 +16,18 @@ export function initUI(){
  ${[['gold','#fff594','#ffcb20','#ff9a08'],['ocean','#97efff','#39bafa','#218bea'],['rose','#ffb7a6','#ff6676','#f44261'],['silver','#f0f7fe','#a5b7cc','#8094ac']].map(([k,c,a,b])=>`<linearGradient id="${k}" x1="30%" x2="56%" y2="0%" gradientUnits="objectBoundingBox" y1="9%"><stop stop-color="${c}"/><stop offset=".54" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`.replace('y2="0%"','y2="95%"')).join('')}
  </defs></svg>
  <div id="hud">
- <div class="top">
-  ${btn('town',`<span class="badge">${art('home')}</span><div class="towninfo"><div><b id="townname"></b>${ic('Pencil',14,3)}</div><small class="creative"><strong>∞</strong> 无限建造</small></div>`,'小镇信息与改名','cream town')}
-  <div class="tools">
-   ${btn('clock',`<span class="sun"></span><div><small id="day"></small><b id="time"></b></div>`,'时间与光照','cream clock')}
-   ${btn('photo',cam,'相机模式','round photo')}
-   ${btn('settings',gear,'设置','round gear')}
+ <aside class="sidebar" aria-label="小镇工具">
+  <button class="fold cream" data-act="sidebar" aria-controls="townTools" aria-expanded="true" aria-label="收起侧边栏" title="收起侧边栏">${ic('ChevronLeft',20,3.5)}</button>
+  <div class="cream" id="townTools">
+   ${btn('town',`<span class="badge">${art('home')}</span><div class="towninfo"><div><b id="townname"></b>${ic('Pencil',14,3)}</div><small class="creative"><strong>∞</strong> 无限建造</small></div>`,'小镇信息与改名','town')}
+   ${btn('clock',`<span class="sun"></span><div><small id="day"></small><b id="time"></b></div>`,'时间与光照','clock')}
+   <div class="viewModes"></div>
+   ${btn('origin',ic('House',22)+'<span>归位</span>','回到起点 H','origin')}
+   ${btn('photo',cam+'<span>拍照</span>','相机模式','photo')}
+   ${btn('settings',gear+'<span>设置</span>','设置','gear')}
   </div>
- </div>
+ </aside>
  <div id="skybox"></div>
- <div class="right rail">
- ${btn('orbit',ic('RotateCw',27,3),'旋转视角 Q / E')}
- <div class="cream zoom">${btn('plus',ic('Plus',28,3),'放大','')}${btn('minus',ic('Minus',28,3),'缩小','')}</div>
- ${btn('origin',ic('House',25,2.8),'回到起点')}
- </div>
  <div id="history"></div>
  <section id="bottom">
   <div id="tray"></div>

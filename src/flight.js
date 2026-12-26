@@ -10,7 +10,7 @@ export const flightIcon=`<svg viewBox="0 0 64 64" aria-hidden="true" stroke-line
  <path d="M15 43l21-27-13 29M30 49l14-28q-11 15-10 29" fill="#aa1639"/>
  <path d="M48 3l3 10 10 4-10 3-4 11-4-11-10-4 10-3z" fill="#ffda41" stroke="#975016" stroke-width="2"/>
  <path d="M48 10l-2 5-5 1" stroke="#fff" stroke-width="2" fill="none"/>
-</svg><b>祖国人</b>`
+</svg>`
 
 // Cache roof heights once per takeoff. Building edits are disabled while flying.
 export function takeoff(view,look){

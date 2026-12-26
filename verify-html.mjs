@@ -91,8 +91,24 @@ async function check(city){
  const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key)
  assert.deepEqual(stored.list,city?.list??[])
  assert.ok(!('day' in stored))
+ if(!city){
+  await page.setViewportSize({width:375,height:812})
+  await action('clock')
+  await page.waitForSelector('#sunTime')
+  await action('sidebar')
+  await page.waitForSelector('#sunTime',{state:'detached'})
+  await page.waitForFunction(()=>document.querySelector('#townTools').getBoundingClientRect().left>=innerWidth)
+  assert.equal(await page.locator('.fold').getAttribute('aria-expanded'),'false')
+  assert.equal(await page.evaluate(()=>document.elementFromPoint(innerWidth-80,100).id),'game')
+  await action('sidebar')
+  await action('town')
+  await page.waitForSelector('#name')
+  await action('close')
+  await page.setViewportSize({width:1080,height:760})
+ }
  // Both a roadless island and a dense imported town can launch.
- const flyer=page.locator('#flyer')
+ assert.equal(await page.locator('[data-act="orbit"],[data-act="plus"],[data-act="minus"]').count(),0)
+ const flyer=page.locator('#townTools #flyer')
  assert.ok((await flyer.boundingBox()).y<(await page.locator('#walker').boundingBox()).y)
  await flyer.click()
  await page.waitForSelector('body.flying #flightKeys')
@@ -222,5 +238,5 @@ async function check(city){
 try{
  await check(null)
  await check(town)
- console.log('平台 ZIP 启动、跨午夜、缩略图、联动选单与七个主题街区、拍照和樱汐市 '+town.list.length+' 个放置项验证通过')
+ console.log('平台 ZIP 启动、侧边栏收放、跨午夜、缩略图、联动选单与七个主题街区、拍照和樱汐市 '+town.list.length+' 个放置项验证通过')
 }finally{server.close();await browser.close()}

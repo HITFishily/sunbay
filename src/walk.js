@@ -29,14 +29,11 @@ const icon=`<svg viewBox="0 0 64 76" xmlns="http://www.w3.org/2000/svg" aria-hid
  </g></svg>`
 
 export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
- const walker=document.createElement('button')
- walker.id='walker';walker.className='round';walker.title='拖到道路上进入街景'
- walker.setAttribute('aria-label','街景 · 拖动小人到道路')
- walker.innerHTML=icon+'<b>街景</b>'
- const flyer=document.createElement('button')
- flyer.id='flyer';flyer.className='round';flyer.title='祖国人模式'
- flyer.setAttribute('aria-label','祖国人模式');flyer.innerHTML=flightIcon
- $('.right').prepend(flyer,walker)
+ const modes=$('.viewModes')
+ modes.innerHTML=`
+  <button id="flyer" title="祖国人模式">${flightIcon}<b>祖国人模式</b>${ic('ChevronRight',16)}</button>
+  <button id="walker" title="拖到道路上进入街景" aria-label="街景 · 拖动小人到道路">${icon}<b>街景</b>${ic('ChevronRight',16)}</button>`
+ const flyer=$('#flyer'),walker=$('#walker')
  let flight=null
  const controls=document.createElement('section');controls.id='walking'
  controls.innerHTML=`
