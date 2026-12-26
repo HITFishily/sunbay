@@ -235,7 +235,7 @@ bead(bell,0,-.16,0,.019,tomato)
 ```json
 {
   "name": "海风街",
-  "day": 1, "hour": 18, "minute": 35,
+  "hour": 18, "minute": 35,
   "light": "fixed", "sound": true,
   "list": [
     {"id":"h01", "x":0, "z":-2, "r":0},
@@ -246,7 +246,7 @@ bead(bell,0,-.16,0,.019,tomato)
 }
 ```
 
-- `state.validate` 校验名称、时间、ID、位置与占地。名称最多 30 个字符，`day` 从 1 开始，小时 0–23，分钟 0–59，`light` 使用 `fixed`、`auto` 或 `fast`。可选 `view` 包含 `x,z,angle,pitch,span`。
+- `state.validate` 校验名称、时间、ID、位置与占地。名称最多 30 个字符，旧存档中的 `day` 会被忽略，新存档只记录时刻，小时 0–23，分钟 0–59，`light` 使用 `fixed`、`auto` 或 `fast`。可选 `view` 包含 `x,z,angle,pitch,span`。
 - `x,z` 是占地中两个坐标都最小的格子。旋转 `r` 取 0–3，每步 90°，奇数交换宽深。每格都要在 X 的 −24 到 24、Z 的 −25 到 13 内且不重叠。`terrain.water` 判定水面，只有道路能跨水。用 `parts` 展开占地，依 `canPlace` 检查并单独拒绝重复道路。
 - 布局 ID 必须已经存在于 `world.defs`。JSON 只引用模型。要引入新造型，先编入游戏再导入对应城市。
 - 主存档键为 `sunbay.island.v2`，星光花街为 `sunbay.tour.island.v2`。主游戏保留 `sunbay.local.v1` 旧版读取。`catalog.js` 按分类保存建筑锚点与最近选择，随屏宽重算页码。行人密度、清晰度、灯光偏好、页码不随城市 JSON 迁移。
@@ -282,6 +282,7 @@ python3 serve.py
 | 构建产物 | 启动服务后的路径 | 用途 |
 | --- | --- | --- |
 | `public/index.html` | `/` | 主游戏入口，依赖同目录下的 `game.css`、`game.js` 和 `assets/` |
+| `public/sunbay-web.zip` | `/sunbay-web.zip` | 两种构建均生成的平台上传包，根目录含 index.html、game.js、game.css 与 assets/，不含额外下载文件 |
 | `public/offline.html` | `/download` | 离线单文件下载 |
 | `public/night.html` | `/night.html` | 星光花街，独立存档，初次进入街景 |
 | `public/gallery.html` | `/gallery.html` | 独立只读图鉴，可筛选和旋转模型 |

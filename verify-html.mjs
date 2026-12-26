@@ -1,5 +1,6 @@
 // Smoke-test the actual offline build using an isolated browser context.
 // Only the split entry may request its local assets. Offline copies must be self-contained.
+import {unzipSync} from 'fflate'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
@@ -18,6 +19,11 @@ for(const [id,url] of Object.entries(pics)){
  assert.ok(webScript.includes('./'+path),path)
  assert.ok(readFileSync('public/'+path).equals(Buffer.from(url.split(',')[1],'base64')),id)
 }
+const upload=unzipSync(readFileSync('public/sunbay-web.zip'))
+assert.deepEqual(Object.keys(upload).sort(),[...assets.keys()].filter(name=>name!=='offline.html').sort())
+for(const [name,bytes] of Object.entries(upload)){
+ assert.ok(readFileSync('public/'+name).equals(bytes),name)
+}
 const town=JSON.parse(readFileSync('examples/sakura.json','utf8'))
 const browser=await chromium.launch({
  executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',
@@ -28,7 +34,7 @@ const server=createServer((req,res)=>{
  const file=req.url.slice('/sunbay/'.length)
  if(!req.url.startsWith('/sunbay/')||!assets.has(file))return res.writeHead(404).end()
  res.writeHead(200,{'Content-Type':assets.get(file)})
- res.end(readFileSync('public/'+file))
+ res.end(file==='offline.html'?standalone:upload[file])
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const key='sunbay.island.v2'
@@ -81,6 +87,7 @@ async function check(source,city){
   await action('new')
   await action('close')
   await action('load')
+  assert.equal(await page.locator('#savedTown').textContent(),city.name+' · 18:35 · '+city.list.length+' 个放置项')
   await action('continue')
  }else{
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),null)
@@ -90,6 +97,28 @@ async function check(source,city){
  assert.equal(await page.locator('#game').evaluate(e=>getComputedStyle(e).position),'fixed')
  const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key)
  assert.deepEqual(stored.list,city?.list??[])
+ assert.ok(!('day' in stored))
+ if(split){
+  await action('clock')
+  await page.locator('#sunTime').press('End')
+  assert.equal(await page.locator('#time').textContent(),'23:59')
+  await action('cycle-auto')
+  await page.waitForFunction(()=>document.querySelector('#time').textContent.startsWith('00:'))
+  const midnight=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key)
+  assert.deepEqual([midnight.hour,midnight.minute],[0,0])
+  assert.ok(!('day' in midnight))
+  await page.reload()
+  await action('load')
+  await action('continue')
+  await page.waitForSelector('#townname')
+ }
+ if(city){
+  await action('photo')
+  const pending=page.waitForEvent('download')
+  await action('shot')
+  assert.equal((await pending).suggestedFilename(),city.name+'-18-35.png')
+  await action('photoexit')
+ }
  await action('shop')
  await page.waitForSelector('#tray .pick img')
  await page.locator('#tray .pick img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))

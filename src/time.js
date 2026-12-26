@@ -16,6 +16,7 @@ const modeNames={fixed:'固定',auto:'自动',fast:'快进'}
 const byTime=t=>t<246||t>=1230?7:t<350?0:t<458?1:t<660?2:t<810?3:t<1020?4:t<1100?5:6
 const stamp=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
 const minutes=t=>t.hour*60+t.minute
+export const clockTime=t=>stamp(minutes(t))
 const mix=(a,b,x)=>a.map((v,i)=>v+(b[i]-v)*x)
 // Time, incident direction, ambient tint, direct sunlight, atmospheric scattering, illuminated windows.
 const keys=[
@@ -80,7 +81,6 @@ export function tickTime(t,dt,save){
   if(subMinute>=1){
    const whole=Math.floor(subMinute),next=minutes(t)+whole
    subMinute-=whole
-   if(next>=1440)t.day++
    t.hour=Math.floor(next/60)%24;t.minute=next%60
    updateClock(t)
    if(t.minute<whole)save()

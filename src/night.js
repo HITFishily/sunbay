@@ -42,5 +42,5 @@ export function boulevard(){
   if(x===6)add('willow',x+1,6)
   add('seaglass',x,7)
  }
- return {day:1,hour:22,minute:0,light:'fixed',name:'星光花街',list,sound:false,view:{x:6,z:1,angle:.5,pitch:.70,span:8.2}}
+ return {hour:22,minute:0,light:'fixed',name:'星光花街',list,sound:false,view:{x:6,z:1,angle:.5,pitch:.70,span:8.2}}
 }

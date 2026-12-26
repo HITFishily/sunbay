@@ -50,7 +50,7 @@ export function board(list){
  return occ
 }
 export function start(){
- return {list:[],name:'晴湾小镇',day:1,hour:9,minute:0,light:'auto',sound:true}
+ return {list:[],name:'晴湾小镇',hour:9,minute:0,light:'auto',sound:true}
 }
 const placed=new Map(),spins=[]
 export const placedModels=placed

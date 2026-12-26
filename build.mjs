@@ -1,8 +1,12 @@
 import {build} from 'esbuild'
+import {zipSync} from 'fflate'
+import {relative,sep} from 'node:path'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {art} from './src/art.js'
 // The web build uses relative files. Standalone pages keep the original data URLs.
+// Only package files emitted by this build, never stale assets or Finder metadata.
+const webFiles=['index.html','game.js','game.css']
 const webIcons={
  name:'web-icons',
  setup(ctx){
@@ -13,6 +17,7 @@ const webIcons={
     const prefix='data:image/webp;base64,'
     if(!/^[a-z0-9_]+$/i.test(id)||!url.startsWith(prefix))throw Error('无效的缩略图 '+id)
     pics[id]='./assets/icons/'+id+'.webp'
+    webFiles.push(pics[id].slice(2))
     fs.writeFileSync('public/'+pics[id],Buffer.from(url.slice(prefix.length),'base64'))
    }
    return {contents:JSON.stringify(pics),loader:'json'}
@@ -29,7 +34,10 @@ async function game(night,split=false){
  let js
  for(const file of result.outputFiles){
   if(file.path.endsWith('.js'))js=file.text
-  else fs.writeFileSync(file.path,file.contents)
+  else{
+   if(split)webFiles.push(relative('public',file.path).split(sep).join('/'))
+   fs.writeFileSync(file.path,file.contents)
+  }
  }
  return script(js)
 }
@@ -55,6 +63,9 @@ fs.writeFileSync('public/game.css',css)
 fs.writeFileSync('public/game.js',await game(false,true))
 fs.writeFileSync('public/index.html',page('无限建造'))
 fs.writeFileSync('public/offline.html',page('无限建造',main))
+const upload=Object.fromEntries(webFiles.map(name=>[name,fs.readFileSync('public/'+name)]))
+fs.writeFileSync('public/sunbay-web.zip',zipSync(upload))
+console.log('已生成平台上传包 public/sunbay-web.zip')
 if(process.argv.includes('--html-only')){
  console.log('已生成 public/index.html、game.css、game.js、assets/ 和单文件 offline.html')
  process.exit(0)

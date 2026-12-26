@@ -7,7 +7,7 @@ import {moving,look,adjust,draw,soft,camera,ground,H,model,grid,keepSharp,setDra
 import {start,board,sync,animate,crowdLevel,setCrowdLevel,defs,groups,cats,key,size,placedModels,canPlace} from './world.js'
 import {load,validate,version,previousTown,route} from './state.js'
 import {initUI,$,btn,ic,num,cross} from './ui.js'
-import {resetTime,updateClock,selectTime,tickTime,closeClock,clockPanel} from './time.js'
+import {clockTime,resetTime,updateClock,selectTime,tickTime,closeClock,clockPanel} from './time.js'
 import pics from './pics.json'
 const canvas=$('#game')
 import {bindMusic,musicControl,playTheme,showLaunch} from './launch.js'
@@ -280,7 +280,7 @@ function loadMenu(){
   (hasSave?'<p id="savedTown"></p>'+row(action('continue','继续游戏','Play','primary')):note('当前浏览器还没有自动存档。'))+
   row(action('import','从 JSON 文件载入','Upload','subtle'))+
   (previousTown()?row(action('previous','载入旧版布局','RotateCw','subtle')):''))
- if(hasSave)$('#savedTown').textContent=town.name+' · 第 '+town.day+' 天 · '+town.list.length+' 个放置项'
+ if(hasSave)$('#savedTown').textContent=town.name+' · '+clockTime(town)+' · '+town.list.length+' 个放置项'
 }
 function settings(){
  dialog('小镇设置',
@@ -402,7 +402,7 @@ function click(a){
   case 'help':help();break
   case 'photo':finish();photo=true;$('#hud').hidden=true;$('#capture').hidden=false;break
   case 'photoexit':photo=false;$('#hud').hidden=false;$('#capture').hidden=true;break
-  case 'shot':draw();download(canvas.toDataURL('image/png'),town.name+'-第'+town.day+'天.png');break
+  case 'shot':draw();download(canvas.toDataURL('image/png'),town.name+'-'+clockTime(town).replace(':','-')+'.png');break
   case 'export':saveAs(JSON.stringify(town),'application/json',town.name+'-存档.json');break
   case 'atlas':download('./gallery.html','晴湾小镇-新建筑图鉴.html');break
   case 'code':download('./sunbay-source.zip','晴湾小镇-源码.zip');break
