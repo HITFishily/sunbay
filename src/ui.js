@@ -30,8 +30,11 @@ export function initUI(){
  <div id="skybox"></div>
  <div id="history"></div>
  <section id="bottom">
-  <div id="tray"></div>
-  <nav class="cream">${Object.entries(cats).map(([key,name])=>btn(key,'<span>'+art(key)+'</span><b>'+name+'</b>',name,'category '+key)).join('')}</nav>
+  <button class="dockFold cream" data-act="dock" aria-controls="buildTools" aria-expanded="true" aria-label="收起建造栏" title="收起建造栏">${ic('ChevronRight',20,3.5)}</button>
+  <div id="buildTools">
+   <div id="tray"></div>
+   <nav class="cream" aria-label="建造分类">${Object.entries(cats).map(([key,name])=>btn(key,'<span>'+art(key)+'</span><b>'+name+'</b>',name,'category '+key)).join('')}</nav>
+  </div>
  </section>
  </div>
  <div id="capture" hidden>${btn('shot',ic('Camera')+' 保存照片','保存照片','primary')}${btn('photoexit',ic('X'),'退出相机')}</div>
