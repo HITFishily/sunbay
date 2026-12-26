@@ -246,6 +246,21 @@ async function check(city){
    await action('confirm-imported')
    assert.deepEqual(await savedList(),demo.list)
   }
+  // Extend an old city across the water, then reload with the camera on the islands.
+  const east={...town,hour:22,light:'fixed',view:{x:40,z:-6,angle:0,pitch:1,span:15},
+   list:[...town.list,...[[34,-19],[40,-6],[35,7]].map(([x,z])=>({id:'h01',x,z,r:0})),
+    {id:'seaglass',x:44,z:-6,r:0},
+    ...[[34,-27],[29,-8],[38,16]].map(([x,z])=>({id:'gaslamp',x,z,r:0})),
+    ...Array.from({length:17},(_,i)=>({id:'street',x:25+i,z:-4,r:0}))]}
+  await action('settings')
+  await page.setInputFiles('#file',{name:'east.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(east))})
+  await action('confirm-imported')
+  assert.deepEqual(await savedList(),east.list)
+  await page.reload()
+  await action('load')
+  await action('continue')
+  assert.deepEqual(await savedList(),east.list)
+  assert.deepEqual(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).view,key),east.view)
  }
  await action('settings')
  assert.equal(await page.locator('[data-act=clarity]').count(),0)

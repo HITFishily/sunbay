@@ -1,5 +1,5 @@
 import {boulevard} from './src/night.js'
-import {water,terrain} from './src/terrain.js'
+import {water,terrain,bounds} from './src/terrain.js'
 import {roads} from './src/roads.js'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -16,6 +16,23 @@ import {wonders} from './src/wonders.js'
 import {crossover,themes} from './src/crossover/index.js'
 import {seed} from './src/kit.js'
 
+// Count connected buildable land beyond the original east limit.
+{
+ const visited=new Set(),areas=[]
+ for(let x=25;x<=bounds.east;x++)for(let z=bounds.north;z<=bounds.south;z++){
+  const queue=[[x,z]]
+  let area=0
+  while(queue.length){
+   const [i,j]=queue.pop(),key=i+','+j
+   if(visited.has(key)||water(i,j))continue
+   assert.ok(i>24&&i<=bounds.east&&j>=bounds.north&&j<=bounds.south)
+   visited.add(key);area++
+   queue.push([i-1,j],[i+1,j],[i,j-1],[i,j+1])
+  }
+  if(area)areas.push(area)
+ }
+ assert.deepEqual(areas.sort((a,b)=>a-b),[190,192,192])
+}
 // Keep the open sea outside the terrain to prevent depth fighting in flight.
 {
  const tiles=terrain().children.slice(),sea=tiles.pop()

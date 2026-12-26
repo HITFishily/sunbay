@@ -1,3 +1,4 @@
+import {bounds} from './terrain.js'
 import {storagePrefix,nightTour} from './night.js'
 import {surprise,animateSurprise,clearSurprise} from './surprises.js'
 import {eachPage,recalled,remember,lastPick} from './catalog.js'
@@ -452,7 +453,7 @@ function center(){
  changedView()
 }
 function changedView(){
- look.x=clamp(look.x,-24,24);look.z=clamp(look.z,-25,13)
+ look.x=clamp(look.x,bounds.west,bounds.east);look.z=clamp(look.z,bounds.north,bounds.south)
  look.span=clamp(look.span,4,39)
  adjust()
  if(touchPoint){touchPoint=null;tray()}

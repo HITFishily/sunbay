@@ -5,7 +5,7 @@ import {boutiques} from './boutiques.js'
 import {district} from './district.js'
 import {wonders} from './wonders.js'
 import {actuate} from './actuate.js'
-import {water} from './terrain.js'
+import {water,bounds} from './terrain.js'
 import * as T from 'three'
 import {box,cyl,rnd} from './kit.js'
 import {scene,moving,merge,model,dirty,H,vehicles,pedestrians} from './render.js'
@@ -31,7 +31,7 @@ export const parts=(p,fn)=>{
  for(let i=0;i<w;i++)for(let j=0;j<d;j++)fn(p.x+i,p.z+j)
 }
 export function inBounds(x,z){
- return Number.isSafeInteger(x)&&Number.isSafeInteger(z)&&Math.abs(x)<=24&&z>=-25&&z<=13
+ return Number.isSafeInteger(x)&&Number.isSafeInteger(z)&&x>=bounds.west&&x<=bounds.east&&z>=bounds.north&&z<=bounds.south
 }
 export function canPlace(p,occ,ignore=null){
  if(!p||!Object.hasOwn(defs,p.id)||!inBounds(p.x,p.z))return '超出小镇边界'

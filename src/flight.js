@@ -1,3 +1,4 @@
+import {bounds} from './terrain.js'
 import {Box3} from 'three'
 import {placedModels,defs,size} from './world.js'
 
@@ -36,8 +37,8 @@ export function takeoff(view,look){
  }
  let altitude=clamp(look.span*.54,5,18)
  const offset=altitude*.98
- Object.assign(view,{x:clamp(look.x+offset*Math.sin(look.angle),-29,29),
-  z:clamp(look.z+offset*Math.cos(look.angle),-30,21),yaw:look.angle,pitch:-.79,fov:69})
+ Object.assign(view,{x:clamp(look.x+offset*Math.sin(look.angle),bounds.west-5,bounds.east+5),
+  z:clamp(look.z+offset*Math.cos(look.angle),bounds.north-5,bounds.south+5),yaw:look.angle,pitch:-.79,fov:69})
  view.y=Math.max(altitude,clearance())
  let vx=0,vz=0,target=null
  function lift(amount){
@@ -65,11 +66,11 @@ export function takeoff(view,look){
   const ease=1-Math.exp(-step*11)
   vx+=(dx-vx)*ease;vz+=(dz-vz)*ease
   if(!target&&!turn&&!climb&&!dx&&!dz&&Math.abs(vx)+Math.abs(vz)<.005&&Math.abs(view.y-Math.max(altitude,clearance()))<.005)return false
-  view.x=clamp(view.x+vx*step,-29,29)
-  view.z=clamp(view.z+vz*step,-30,21)
+  view.x=clamp(view.x+vx*step,bounds.west-5,bounds.east+5)
+  view.z=clamp(view.z+vz*step,bounds.north-5,bounds.south+5)
   const floor=clearance()
   view.y=Math.max(floor,view.y+(Math.max(floor,altitude)-view.y)*ease)
   return true
  }
- return {tick,lift,stop,get target(){return target},go(x,z){target={x:clamp(x,-29,29),z:clamp(z,-30,21)}}}
+ return {tick,lift,stop,get target(){return target},go(x,z){target={x:clamp(x,bounds.west-5,bounds.east+5),z:clamp(z,bounds.north-5,bounds.south+5)}}}
 }

@@ -1,7 +1,7 @@
 import {takeoff,flightIcon} from './flight.js'
 import * as T from 'three'
 import {ground,moving,look,streetCamera,streetPoint,streetScreen} from './render.js'
-import {coast,water} from './terrain.js'
+import {coast,water,bounds,mapWidth} from './terrain.js'
 import {key,defs,size} from './world.js'
 import {$,ic,btn} from './ui.js'
 import {closeClock} from './time.js'
@@ -219,16 +219,17 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
    }
   }
  }
- const scale=25,airScale=5
+ const scale=25,airScale=map.width/mapWidth,airX=(bounds.west+bounds.east)/2
  // Bake a cartographic view of the very same coastline once, at ten samples per tile.
  let coastMap
  function prepareMap(){
   coastMap=document.createElement('canvas')
-  coastMap.width=coastMap.height=640
-  const c=coastMap.getContext('2d'),im=c.createImageData(640,640)
+  const width=coastMap.width=mapWidth*10
+  coastMap.height=640
+  const c=coastMap.getContext('2d'),im=c.createImageData(width,640)
   const palette=[[85,175,221],[96,208,216],[250,224,153],[176,213,136]]
-  for(let i=0;i<640*640;i++){
-   const dist=coast((i%640-320)/10,(Math.floor(i/640)-320)/10)
+  for(let i=0;i<width*640;i++){
+   const dist=coast((i%width-320)/10,(Math.floor(i/width)-320)/10)
    const col=palette[dist<-.6?0:dist<.04?1:dist<.31?2:3]
    im.data[4*i]=col[0];im.data[4*i+1]=col[1];im.data[4*i+2]=col[2];im.data[4*i+3]=255
   }
@@ -237,7 +238,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
  map.onclick=e=>{
   const rect=map.getBoundingClientRect()
   if(flight){
-   flight.go(((e.clientX-rect.left)/rect.width-.5)*map.width/airScale,((e.clientY-rect.top)/rect.height-.5)*map.height/airScale-5)
+   flight.go(airX+((e.clientX-rect.left)/rect.width-.5)*map.width/airScale,((e.clientY-rect.top)/rect.height-.5)*map.height/airScale-5)
    return
   }
   const x=Math.round(view.x+((e.clientX-rect.left)/rect.width-.5)*map.width/scale)
@@ -247,13 +248,13 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
   else say('点选小地图上的道路，沿路前往')
  }
  function drawMap(){
+  ctx.fillStyle='#55afdd';ctx.fillRect(0,0,map.width,map.height)
   ctx.save();ctx.translate(174,130);ctx.scale(flight?airScale:scale,flight?airScale:scale)
   if(!coastMap)prepareMap()
   if(flight){
-   ctx.fillStyle='#55afdd';ctx.fillRect(-35,-26,70,52)
-   ctx.translate(0,5)
+   ctx.translate(-airX,5)
   }else ctx.translate(-view.x,-view.z)
-  ctx.drawImage(coastMap,-32,-32,64,64)
+  ctx.drawImage(coastMap,-32,-32,mapWidth,64)
   for(const p of getTown().list){
    if(!flight&&(Math.abs(p.x-view.x)>11||Math.abs(p.z-view.z)>10))continue
    const d=defs[p.id],[w,h]=size(d,p.r)
