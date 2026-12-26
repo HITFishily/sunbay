@@ -1,3 +1,9 @@
 node_modules/
-/public/
+/public/*
+!/public/index.html
+!/public/game.css
+!/public/game.js
+!/public/assets/
+!/public/offline.html
 .DS_Store
+/.sound/

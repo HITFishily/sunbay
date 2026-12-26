@@ -12,7 +12,7 @@ npm test
 npm run build:html
 ```
 
-**拿走 `public/index.html` 这一个文件即可离线游玩。** 可以改名为「晴湾小镇.html」。用支持 WebGL 2 的浏览器打开。已有模型的缩略图随源码附带，直接打包无需 Chromium、Python 或系统 `zip`。需要图鉴、夜景版和源码下载时，按第 08 节执行完整发布。
+**拿走 `public/offline.html` 这一个文件即可离线游玩。** 可以改名为「晴湾小镇.html」。用支持 WebGL 2 的浏览器打开。已有模型的缩略图随源码附带，直接打包无需 Chromium、Python 或系统 `zip`。需要图鉴、夜景版和源码下载时，按第 08 节执行完整发布。
 
 ### 接手时保留的设计
 
@@ -264,9 +264,9 @@ npm test
 npm run build:html
 ```
 
-`build.mjs` 以 `src/main.js` 为入口，设置 `NIGHT_VIEW=false`，用 esbuild 合并 Three.js、游戏逻辑、图标和图片数据。`page()` 内联 `src/ui.css`、脚本及许可，写入 `public/index.html`。此命令也刷新根目录 `LICENSES.txt`，不会更新旧的图鉴、夜景和源码包。
+`build.mjs` 以 `src/main.js` 为入口，设置 `NIGHT_VIEW=false`，用 esbuild 合并 Three.js、游戏逻辑、图标和图片数据。`public/index.html` 引用同目录的 `game.css` 和 `game.js`。另生成内联样式、脚本及许可的 `public/offline.html`，网页部署时请一起上传这四个文件和整个 `public/assets/` 目录。网页版使用 `assets/cover.webp` 和 `src/sunbay.mp3` 的独立副本，并从 `src/pics.json` 自动拆出缩略图。更换封面时同步更新源码中的 WebP。离线版和夜景版内嵌所有资源。此命令也刷新根目录 `LICENSES.txt`，不会更新旧的图鉴、夜景和源码包。
 
-新增资源尽量走 JS 导入或 data URL。外部字体、CDN、运行时 `fetch('./…')` 和普通相对图片路径会破坏单文件分发。`main.cleanPage()` 生成游戏内「下载离线游戏」的内容，它会移除外链和缺少 `three.js authors` 标记的脚本。改打包器或许可证处理后，务必再测试游戏内导出的副本。
+新增资源尽量走 JS 导入或 data URL。外部字体、CDN、运行时 `fetch('./…')` 和普通相对图片路径会破坏单文件分发。分文件版直接下载同目录的 `offline.html`。单文件版通过 `main.cleanPage()` 再次导出，移除外链和缺少 `three.js authors` 标记的脚本。改打包器或许可证处理后，务必再测试游戏内导出的副本。
 
 **交付城市时另附 JSON。** 独立 HTML 带游戏程序和内置资产，浏览器存档留在原来的来源中。移动本地文件或更换浏览器前，先导出城市。需要开箱即玩的预设可参考 `night.js` 的独立存档前缀和首次载入逻辑，保留主游戏空岛。
 
@@ -281,7 +281,8 @@ python3 serve.py
 
 | 构建产物 | 启动服务后的路径 | 用途 |
 | --- | --- | --- |
-| `public/index.html` | `/` 或 `/download` | 主游戏或下载同一离线文件 |
+| `public/index.html` | `/` | 主游戏入口，依赖同目录下的 `game.css`、`game.js` 和 `assets/` |
+| `public/offline.html` | `/download` | 离线单文件下载 |
 | `public/night.html` | `/night.html` | 星光花街，独立存档，初次进入街景 |
 | `public/gallery.html` | `/gallery.html` | 独立只读图鉴，可筛选和旋转模型 |
 | `public/AGENTS.md` | `/AGENTS.md` | 以根目录指南为准 |
@@ -305,7 +306,7 @@ $env:CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:html
 ```
 
-先构建再运行。测试在独立浏览器上下文中拦截网络请求，无需启动服务器。它会打开空岛、读取商业缩略图、点击游戏内离线下载，再用下载内容启动第二个页面，检查樱汐市全部放置项和行人设置。自动测试使用模拟的本机 HTTP 地址，发布前仍建议断网双击最终文件，实测目标浏览器的 `file://` 下载和存储权限。
+先构建再运行。测试会自动启动本地临时服务器，在独立浏览器上下文中限制网络请求。它会打开空岛、读取商业缩略图、点击游戏内离线下载，再用下载内容启动并二次导出单文件，检查樱汐市全部放置项和行人设置。自动测试使用本机 HTTP 地址，发布前仍建议断网双击最终文件，实测目标浏览器的 `file://` 下载和存储权限。
 
 ## 09　可运行练习与交付检查
 

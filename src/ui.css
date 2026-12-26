@@ -343,3 +343,31 @@ em{font-style:normal}
 .crowd button{flex:1;font-size:14px;padding:7px 3px;color:#80532e;border-radius:11px}
 .crowd button[aria-pressed=true]{background:linear-gradient(#47ad92,#208375);box-shadow:inset 0 1px #77c9ae,0 2px #195f50;color:white}
 @media(max-width:399px){.crowd small{display:block;margin:2px 0 0}}
+
+/* Keep the lettering in the top third of the original cover visible. */
+#launch{position:absolute;inset:0;overflow:hidden;pointer-events:auto;background:linear-gradient(#039be6,#38d6e0 55%,#0696be)}
+#launch img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
+#launch::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#04344c88);pointer-events:none}
+.launchOptions{position:absolute;bottom:max(7%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:1;display:grid;grid-template-columns:repeat(2,min(215px,42vw));gap:20px 16px;justify-items:center}
+.launchOptions button{border-radius:40px;background:var(--cream);border:2px solid #a96732;box-shadow:var(--shadow);padding:10px 22px;font-size:17px;gap:9px}
+.launchOptions .begin,.launchOptions .resume{width:100%;padding:15px 0;font-size:clamp(18px,2.2vw,24px);font-weight:900;color:#fff;border:3px solid #fff9dc;background:linear-gradient(#ffbd36,#f47917);box-shadow:inset 0 3px #ffffff66,0 4px #ac501f,0 7px 12px #34240d55;text-shadow:0 2px 1px #984512}
+.launchOptions .resume{background:linear-gradient(#42cdec,#1488d5);box-shadow:inset 0 3px #ffffff66,0 4px #126392,0 7px 12px #34240d55;text-shadow:0 2px 1px #146390}
+.launchOptions button:hover{filter:brightness(1.08)}
+#launch~#modal,#launch~#toast{z-index:2}
+.musicLevel{display:flex;align-items:center;gap:12px;margin:14px 0;font-size:15px}
+.musicLevel input{min-width:0;flex:1;accent-color:#159eb9;cursor:pointer;pointer-events:auto}
+.musicLevel output{width:4ch;text-align:right}
+@media(max-aspect-ratio:1/1){
+ #launch img{height:min(100%,100vw);mask-image:linear-gradient(#000 78%,transparent)}
+ .launchOptions{bottom:10%;gap:18px 10px}
+ .launchOptions button{padding:10px 14px}
+}
+@media(max-aspect-ratio:3/4){
+ .launchOptions{grid-template-columns:repeat(2,min(155px,43vw));bottom:12%}
+ .launchOptions .begin,.launchOptions .resume{grid-column:1/-1;font-size:21px}
+}
+@media(max-height:480px){
+ .launchOptions{bottom:5%;gap:12px}
+ .launchOptions button{padding:6px 15px;font-size:15px}
+ .launchOptions .begin,.launchOptions .resume{padding:9px 0;font-size:18px}
+}

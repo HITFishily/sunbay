@@ -2,18 +2,64 @@ import {build} from 'esbuild'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {art} from './src/art.js'
-const game=async night=>(await build({entryPoints:['src/main.js'],define:{NIGHT_VIEW:String(night)},bundle:true,minify:true,write:false,legalComments:'inline',target:'es2020'})).outputFiles[0].text
+// The web build uses relative files. Standalone pages keep the original data URLs.
+const webIcons={
+ name:'web-icons',
+ setup(ctx){
+  ctx.onLoad({filter:/[/\\]pics\.json$/},({path})=>{
+   const pics=JSON.parse(fs.readFileSync(path,'utf8'))
+   fs.mkdirSync('public/assets/icons',{recursive:true})
+   for(const [id,url] of Object.entries(pics)){
+    const prefix='data:image/webp;base64,'
+    if(!/^[a-z0-9_]+$/i.test(id)||!url.startsWith(prefix))throw Error('无效的缩略图 '+id)
+    pics[id]='./assets/icons/'+id+'.webp'
+    fs.writeFileSync('public/'+pics[id],Buffer.from(url.slice(prefix.length),'base64'))
+   }
+   return {contents:JSON.stringify(pics),loader:'json'}
+  })
+ }
+}
+async function game(night,split=false){
+ const media=split?'file':'dataurl'
+ const result=await build({
+  entryPoints:['src/main.js'],outdir:'public',entryNames:'game',assetNames:'assets/[name]',
+  loader:{'.webp':media,'.mp3':media},plugins:split?[webIcons]:[],
+  define:{NIGHT_VIEW:String(night)},bundle:true,minify:true,write:false,legalComments:'inline',target:'es2020'
+ })
+ let js
+ for(const file of result.outputFiles){
+  if(file.path.endsWith('.js'))js=file.text
+  else fs.writeFileSync(file.path,file.contents)
+ }
+ return script(js)
+}
 const house=art('home').replaceAll('town-paint-','loading-logo-')
 const licenses=['three','lucide'].map(k=>fs.readFileSync('node_modules/'+k+'/LICENSE','utf8')).join('\n')
 fs.writeFileSync('LICENSES.txt',licenses)
-const page=(js,subtitle)=>`<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover,user-scalable=no"><link rel="icon" href="data:image/svg+xml,${encodeURIComponent(house)}"><title>晴湾小镇 · ${subtitle}</title><style>${fs.readFileSync('src/ui.css')}</style></head><body><canvas id="game"></canvas><div id="ui"></div><div id="boot"><div>${house}<b>晴湾小镇</b><small id="bootmsg">正在准备草地…</small></div></div><script>/*${licenses}*/\n${js}</script></body></html>`
+const css=fs.readFileSync('src/ui.css','utf8')
+const script=js=>'/*'+licenses+'*/\n'+js
+const page=(subtitle,js)=>`<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(house)}"><title>晴湾小镇 · ${subtitle}</title>
+${js?'':'<link rel="preload" as="image" href="./assets/cover.webp">'}
+${js?'<style>'+css+'</style>':'<link rel="stylesheet" href="./game.css">'}
+</head><body>
+<canvas id="game"></canvas><div id="ui"></div>
+<div id="boot"><div>${house}<b>晴湾小镇</b><small id="bootmsg">正在准备草地…</small></div></div>
+${js?'<script>'+js+'</script>':'<script src="./game.js"></script>'}
+</body></html>`
 fs.mkdirSync('public',{recursive:true})
-fs.writeFileSync('public/index.html',page(await game(false),'无限建造'))
+const main=await game(false)
+fs.writeFileSync('public/game.css',css)
+fs.writeFileSync('public/game.js',await game(false,true))
+fs.writeFileSync('public/index.html',page('无限建造'))
+fs.writeFileSync('public/offline.html',page('无限建造',main))
 if(process.argv.includes('--html-only')){
- console.log('单文件已生成 public/index.html')
+ console.log('已生成 public/index.html、game.css、game.js、assets/ 和单文件 offline.html')
  process.exit(0)
 }
-fs.writeFileSync('public/night.html',page(await game(true),'星光花街'))
+fs.writeFileSync('public/night.html',page('星光花街',await game(true)))
 // A standalone, read-only field guide. It does not load or write any player data.
 const {Group}=await import('three')
 const volumes=['wonders','residences','boutiques','district']
@@ -40,7 +86,7 @@ fs.copyFileSync('AGENTS.md','public/AGENTS.md')
 const temp=fs.mkdtempSync('public/.sources-')
 try{
  const zip=temp+'/sunbay-source.zip'
- execFileSync('zip',['-qr',zip,'src','examples','README.md','AGENTS.md','LICENSES.txt',
+ execFileSync('zip',['-qr',zip,'src','assets/sunbay-cover.png','assets/cover.webp','examples','README.md','AGENTS.md','LICENSES.txt',
   'package.json','package-lock.json','audit.mjs','footpaths-test.mjs','range.mjs',
   'build.mjs','icons.mjs','verify-html.mjs','serve.py'])
  fs.renameSync(zip,'public/sunbay-source.zip')

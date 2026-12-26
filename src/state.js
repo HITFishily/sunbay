@@ -1,5 +1,5 @@
 import {storagePrefix,nightTour,boulevard} from './night.js'
-import {start,key,parts,defs,canPlace} from './world.js'
+import {key,parts,defs,canPlace} from './world.js'
 
 // Never overwrite a town from the earlier management game.
 export const version=storagePrefix+'island.v2'
@@ -31,7 +31,7 @@ function read(id){
  }catch(e){console.warn('未能读取本地存档',e)}
  return null
 }
-export const load=()=>read(version)||(nightTour?validate(boulevard()):start())
+export const load=()=>read(version)||(nightTour?validate(boulevard()):null)
 export const previousTown=()=>read(legacy)
 
 export function route(a,b){

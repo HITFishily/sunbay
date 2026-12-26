@@ -19,7 +19,7 @@ class Town(SimpleHTTPRequestHandler):
             self.end_headers()
             return source.open('rb')
         if urlsplit(self.path).path in ('/download', '/download/'):
-            source = root / 'index.html'
+            source = root / 'offline.html'
             self.send_response(200)
             self.send_header('Content-Type', 'application/octet-stream')
             self.send_header('Content-Length', str(source.stat().st_size))

@@ -10,7 +10,13 @@ import {initUI,$,btn,ic,num,cross} from './ui.js'
 import {resetTime,updateClock,selectTime,tickTime,closeClock,clockPanel} from './time.js'
 import pics from './pics.json'
 const canvas=$('#game')
-let town=load(),occ,mode='',cat='',page=0,item=null,rot=0,selected=null,drag=null,touchPoint=null
+import {bindMusic,musicControl,playTheme,showLaunch} from './launch.js'
+
+let launching=!nightTour
+let town=load()
+const hasSave=!!town
+town??=start()
+let occ,mode='',cat='',page=0,item=null,rot=0,selected=null,drag=null,touchPoint=null
 let photo=false,back=[],forward=[],toastId,safe=true
 // Graphics preferences belong to this browser and survive replacing the town.
 const crowdKey=storagePrefix+'graphics.pedestrians'
@@ -36,6 +42,7 @@ function sound(k=0){
  }catch{}
 }
 function save(){
+ if(launching)return
  town.view={...look}
  try{localStorage.setItem(version,JSON.stringify(town));safe=true}
  catch{if(safe)say('浏览器无法存档，请在设置中导出进度',3200);safe=false}
@@ -268,10 +275,17 @@ const note=t=>'<p>'+t+'</p>'
 function dialog(title,content){
  $('#modal').innerHTML=`<div class="panel" role="dialog" aria-label="${title}"><div class="heading">${title}${cross}</div>${content}</div>`
 }
+function loadMenu(){
+ dialog('载入存档',
+  (hasSave?'<p id="savedTown"></p>'+row(action('continue','继续游戏','Play','primary')):note('当前浏览器还没有自动存档。'))+
+  row(action('import','从 JSON 文件载入','Upload','subtle'))+
+  (previousTown()?row(action('previous','载入旧版布局','RotateCw','subtle')):''))
+ if(hasSave)$('#savedTown').textContent=town.name+' · 第 '+town.day+' 天 · '+town.list.length+' 个放置项'
+}
 function settings(){
  dialog('小镇设置',
- row(action('help','操作指南','HelpCircle','subtle'),action('audio',town.sound===false?'音效已关':'音效已开',town.sound===false?'VolumeOff':'Volume2','subtle'))+
- row(action('clock','时间与光照','Sun'),action('blank','新建空地','TreePine','subtle'))+
+ (nightTour?'':musicControl())+row(action('help','操作指南','HelpCircle','subtle'),action('audio',town.sound===false?'音效已关':'音效已开',town.sound===false?'VolumeOff':'Volume2','subtle'))+
+ (launching?'':row(action('clock','时间与光照','Sun'),action('blank','新建空地','TreePine','subtle')))+
  `<button class="clarity" data-act="clarity" role="switch" aria-checked="${keepSharp}" aria-label="拖动时保持高清" aria-describedby="clarityTip">
    <span>拖动时保持高清<small id="clarityTip">平移、缩放和旋转时保持原画质。若有卡顿，可关闭此项。</small></span>
    <span class="track" aria-hidden="true"><span>开</span><span>关</span></span>
@@ -280,15 +294,15 @@ function settings(){
    <b>动态行人</b><small id="crowdTip">铺两格相连的道路，行人就会出现。</small>
    <div>${['关闭','稀疏','标准','热闹'].map((label,i)=>'<button aria-pressed="'+(i===crowdLevel)+'" data-act="crowd-'+i+'">'+label+'</button>').join('')}</div>
  </section>`+
- '<hr>'+stat('小镇存档',safe?'已在本机自动保存':'自动保存不可用')+
+ (launching?'':'<hr>'+stat('小镇存档',safe?'已在本机自动保存':'自动保存不可用')+
  row(action('export','导出存档','Download','subtle'),action('import','导入存档','Upload','subtle'))+
  (previousTown()?row(action('previous','载入旧版布局','RotateCw','subtle')):'')+
  note('自动存档只保存在当前浏览器中。换设备或打开离线版前，请先导出存档。')+
- row(action('offline','下载离线游戏','Download','primary'),location.protocol.startsWith('http')?action('atlas','下载新建筑图鉴','BookOpen','subtle')+action('code','项目源码','Download','subtle'):''))
+ row(action('offline',localSplit?'打开离线版':'下载离线游戏','Download','primary'),location.protocol.startsWith('http')?action('atlas','下载新建筑图鉴','BookOpen','subtle')+action('code','项目源码','Download','subtle'):'')))
 }
 function help(){
  dialog('操作指南',stat('移动视角','拖动地图 / WASD')+stat('缩放','滚轮 / 双指缩放')+stat('旋转视角','Q、E / 右键拖动')+stat('建筑操作','点击已建造的建筑')+stat('旋转建筑','按 R 或点击旋转')+stat('撤销操作','Ctrl + Z')+stat('取消选择','Esc / 右键')+
- note('将右侧小人拖到高亮的道路或桥面上，或先点小人再点道路。进入街景后拖动环顾，点击路面或小地图上的道路自动行走，也可以用 WASD 移动，方向键左右转身。按 Esc 或点左上角返回。')+note('各分类分别记住上次浏览的页码。点页码直接跳页，点「上新」找到新增模型。试着点一下建好的八音盒琴行，听听它的回应。')+note('点击底部分类挑选建筑。绿色区域可以放置，红色区域已被占用或超出陆地。手机上先点选地块，再点「放置」。')+note('行人会沿相连的道路和桥面散步。打开设置可调节人流密度，选择「关闭」可隐藏行人。')+note('在「绿化」里点「路灯」可查看 8 种灯。日落后路灯会逐渐亮起。点右上角时钟，拖动「路灯亮度」调节夜景。')+note('选择道路后按住拖动，可以一次铺好多格，经过河流会自动建桥。修路时可用右键或双指移动地图。')+row(action('settings','返回设置','ChevronLeft')))
+ note('将右侧小人拖到高亮的道路或桥面上，或先点小人再点道路。进入街景后拖动环顾，点击路面或小地图上的道路自动行走，也可以用 WASD 移动，方向键左右转身。按 Esc 或点左上角返回。')+note('各分类分别记住上次浏览的页码。点页码直接跳页，点「上新」找到新增模型。试着点一下建好的八音盒琴行，听听它的回应。')+note('点击底部分类挑选建筑。绿色区域可以放置，红色区域已被占用或超出陆地。手机上先点选地块，再点「放置」。')+note('行人会沿相连的道路和桥面散步。打开设置可调节人流密度，选择「关闭」可隐藏行人。')+note('在「绿化」里点「路灯」可查看 8 种灯。日落后路灯会逐渐亮起。点右上角时钟，拖动「路灯亮度」调节夜景。')+note('选择道路后按住拖动，可以一次铺好多格，经过河流会自动建桥。修路时可用右键或双指移动地图。')+row(launching?action('close','返回主菜单','ChevronLeft'):action('settings','返回设置','ChevronLeft')))
 }
 function download(href,name){
  let a=document.createElement('a');a.download=name;a.href=href;document.body.append(a);a.click();a.remove()
@@ -299,17 +313,26 @@ function saveAs(text,mime,name){
 }
 let uploaded=null
 function ask(id){
+ if(id==='imported'&&launching&&!hasSave){reset(uploaded);return}
  dialog(id==='imported'?'导入小镇':'创建空白小镇',
  note(id==='imported'?'载入选中的存档将覆盖现在的小镇。':'新建空地将清空当前布局。此操作无法撤销。')+note('想保留现在的小镇，可以先导出一份存档。')+
  row(action('export','先导出存档','Download','subtle'),action('confirm-'+id,'确认替换','Check','danger')))
 }
 function reset(t){
+ if(launching){
+  launching=false
+  $('#launch').remove()
+  $('#hud').hidden=false
+ }
+ uploaded=null
  finish();town=t;back=[];forward=[];historyUI();restoreView();resetTime(town);refresh();say('小镇已准备好')
 }
 function click(a){
  if(!a)return
  if(walk.picking)walk.cancel()
  if(!['clock','exitClock','time','cycle'].includes(a.split('-')[0])&&$('#skybox').firstChild)closeClock()
+ if(launching&&$('#modal').firstChild&&['new','load'].includes(a))return
+ if(!nightTour)playTheme()
  if(a!=='audio')sound()
  if(Object.hasOwn(cats,a)){
   if(cat===a&&['shop','erase'].includes(mode)){finish();return}
@@ -349,6 +372,9 @@ function click(a){
   case 'exitClock':closeClock();break
   case 'time':selectTime(town,Number(arg));save();break
   case 'cycle':town.light=arg;updateClock(town);save();break
+  case 'new':if(hasSave)ask('blank');else reset(town);break
+  case 'load':loadMenu();break
+  case 'continue':reset(town);break
   case 'settings':settings();break
   case 'crowd':
    setCrowdLevel(Number(arg))
@@ -380,7 +406,11 @@ function click(a){
   case 'export':saveAs(JSON.stringify(town),'application/json',town.name+'-存档.json');break
   case 'atlas':download('./gallery.html','晴湾小镇-新建筑图鉴.html');break
   case 'code':download('./sunbay-source.zip','晴湾小镇-源码.zip');break
-  case 'offline':saveAs('<!DOCTYPE html>'+offlineSource,'text/html;charset=UTF-8','晴湾小镇.html');break
+  case 'offline':
+   if(offlineSource)saveAs('<!DOCTYPE html>'+offlineSource,'text/html;charset=UTF-8','晴湾小镇.html')
+   else if(localSplit)window.open('./offline.html','_blank','noopener')
+   else download('./offline.html','晴湾小镇.html')
+   break
   case 'import':$('#file').click();break
   case 'blank':ask(cmd);break
   case 'previous':
@@ -388,7 +418,7 @@ function click(a){
    if(uploaded)ask('imported')
    else say('找不到旧版存档')
    break
-  case 'confirm':reset(arg==='imported'?uploaded:start());break
+  case 'confirm':reset(arg==='imported'?uploaded:{...start(),sound:town.sound});break
  }
 }
 function restoreView(){
@@ -508,6 +538,7 @@ function bind(){
  window.addEventListener('resize',()=>{if(mode==='shop'&&cat)page=recalled(shelfKey(),shelf());tray();changedView()})
  window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){click(photo?'photoexit':$('#skybox').firstChild?'exitClock':'close');return}
+  if(launching)return
   if(e.target.type==='range'||walk.active||walk.picking)return
   if($('#modal').innerHTML){if(e.key==='Enter'&&$('#name')&&!e.isComposing)click('rename');return}
   let k=e.key.toLowerCase()
@@ -529,7 +560,7 @@ function bind(){
 let last=0,runTime=3.8
 function frame(now){
  requestAnimationFrame(frame)
- if(document.hidden||now-last<(soft?50:15))return
+ if(launching||document.hidden||now-last<(soft?50:15))return
  const dt=last?Math.min(.5,(now-last)/1000):0
  last=now
  runTime+=dt
@@ -546,10 +577,13 @@ function cleanPage(){
  if(c){c.removeAttribute('style');c.removeAttribute('width');c.removeAttribute('height')}
  return doc.outerHTML
 }
-const offlineSource=cleanPage()
+const offlineSource=document.currentScript?.src?null:cleanPage()
+const localSplit=!offlineSource&&location.protocol==='file:'
 initUI()
 $('#boot')?.remove()
 const walk=installWalk({canvas,getTown:()=>town,getBoard:()=>occ,prepare:finish,say,openRoads:()=>open('road')})
-restoreView();resetTime(town);refresh();bind()
+bind()
+if(launching){bindMusic();showLaunch()}
+else{restoreView();resetTime(town);refresh()}
 if(nightTour)walk.startAt(6,1)
 requestAnimationFrame(frame)
