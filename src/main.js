@@ -124,16 +124,14 @@ function tray(){
   page=clamp(page,0,max-1)
   let pages=Array.from({length:n},(_,i)=>list[page*n+i])
   if(list.length<n)pages=pages.slice(0,list.length)
-  const added=list.filter(o=>o.fresh).length
   const byLamp=shelfKey()==='lamps'
-  const newButton=added&&!byLamp?btn('fresh','上新 '+added,'跳到新增'+cats[cat],'fresh-btn'):''
-  const lampButton=cat==='green'?btn('lamps',byLamp?'全部绿化':ic('Lightbulb',15)+'路灯 '+lampList.length,byLamp?'查看全部绿化':'只看路灯','fresh-btn lamps-btn'):''
+  const lampButton=cat==='green'?btn('lamps',byLamp?'全部绿化':ic('Lightbulb',15)+'路灯 '+lampList.length,byLamp?'查看全部绿化':'只看路灯','lamps-btn'):''
   const pageCount=max>1?btn('pages',(page+1)+' / '+max,'选择页码','count'):'<span class="count"></span>'
   const pageList=pageMenu?'<div class="sheetpages">'+Array.from({length:max},(_,i)=>btn('sheet-'+i,(i+1),'第 '+(i+1)+' 页',i===page?'active':'')).join('')+'</div>':''
-  let cards=pages.map(o=>o?`<button class="pick${o.id===lastPick(shelfKey())?' recent':''}" data-act="pick-${o.id}" title="${o.name} · ${o.w}×${o.d}"><img draggable="false" alt="" src="${pics[o.id]}">${o.fresh?'<i class="isnew">新</i>':''}<small class="footprint">${o.w}×${o.d}</small><b>${o.name}</b></button>`:'<div></div>').join('')
+  let cards=pages.map(o=>o?`<button class="pick${o.id===lastPick(shelfKey())?' recent':''}" data-act="pick-${o.id}" title="${o.name} · ${o.w}×${o.d}"><img draggable="false" alt="" src="${pics[o.id]}"><small class="footprint">${o.w}×${o.d}</small><b>${o.name}</b></button>`:'<div></div>').join('')
   let prev=btn('prev',ic('ChevronLeft',28,3),'上一页','pagebtn')
   let next=btn('next',ic('ChevronRight',28,3),'下一页','pagebtn')
-  el.innerHTML=`<div class="tray"><div class="heading">${byLamp?'路灯':cats[cat]}<small>共 ${list.length} 种</small>${newButton}${lampButton}${pageCount}${cross}</div>${pageList}<div class="picker" ${pageMenu?'hidden':''}>${max>1?prev:''}<div class="page">${cards}</div>${max>1?next:''}</div></div>`
+  el.innerHTML=`<div class="tray"><div class="heading">${byLamp?'路灯':cats[cat]}<small>共 ${list.length} 种</small>${lampButton}${pageCount}${cross}</div>${pageList}<div class="picker" ${pageMenu?'hidden':''}>${max>1?prev:''}<div class="page">${cards}</div>${max>1?next:''}</div></div>`
  }else if(mode==='erase'){
   el.innerHTML='<div class="tabrow"><div class="label"><b>拆除模式</b><span>点击建筑、道路或绿化即可移除</span></div>'+btn('done','完成','退出拆除','primary')+'</div>'
  }else if(item){
@@ -301,7 +299,7 @@ function settings(){
 }
 function help(){
  dialog('操作指南',stat('移动视角','拖动地图 / WASD')+stat('缩放','滚轮 / 双指缩放')+stat('旋转视角','Q、E / 右键拖动')+stat('建筑操作','点击已建造的建筑')+stat('旋转建筑','按 R 或点击旋转')+stat('撤销操作','Ctrl + Z')+stat('取消选择','Esc / 右键')+
- note('将右侧小人拖到高亮的道路或桥面上，或先点小人再点道路。进入街景后拖动环顾，点击路面或小地图上的道路自动行走，也可以用 WASD 移动，方向键左右转身。按 Esc 或点左上角返回。')+note('各分类分别记住上次浏览的页码。点页码直接跳页，点「上新」找到新增模型。试着点一下建好的八音盒琴行，听听它的回应。')+note('点击底部分类挑选建筑。绿色区域可以放置，红色区域已被占用或超出陆地。手机上先点选地块，再点「放置」。')+note('行人会沿相连的道路和桥面散步。打开设置可调节人流密度，选择「关闭」可隐藏行人。')+note('在「绿化」里点「路灯」可查看 8 种灯。日落后路灯会逐渐亮起。点右上角时钟，拖动「路灯亮度」调节夜景。')+note('选择道路后按住拖动，可以一次铺好多格，经过河流会自动建桥。修路时可用右键或双指移动地图。')+row(launching?action('close','返回主菜单','ChevronLeft'):action('settings','返回设置','ChevronLeft')))
+ note('将右侧小人拖到高亮的道路或桥面上，或先点小人再点道路。进入街景后拖动环顾，点击路面或小地图上的道路自动行走，也可以用 WASD 移动，方向键左右转身。按 Esc 或点左上角返回。')+note('各分类分别记住上次浏览的页码。点页码可以直接跳页。试着点一下建好的八音盒琴行，听听它的回应。')+note('点击底部分类挑选建筑。绿色区域可以放置，红色区域已被占用或超出陆地。手机上先点选地块，再点「放置」。')+note('行人会沿相连的道路和桥面散步。打开设置可调节人流密度，选择「关闭」可隐藏行人。')+note('在「绿化」里点「路灯」可查看 8 种灯。日落后路灯会逐渐亮起。点右上角时钟，拖动「路灯亮度」调节夜景。')+note('选择道路后按住拖动，可以一次铺好多格，经过河流会自动建桥。修路时可用右键或双指移动地图。')+row(launching?action('close','返回主菜单','ChevronLeft'):action('settings','返回设置','ChevronLeft')))
 }
 function download(href,name){
  let a=document.createElement('a');a.download=name;a.href=href;document.body.append(a);a.click();a.remove()
@@ -352,7 +350,6 @@ function click(a){
    onlyLamps=!onlyLamps
    try{localStorage.setItem(filterKey,String(onlyLamps))}catch{}
    pageMenu=false;page=recalled(shelfKey(),shelf());tray();break
-  case 'fresh':jump(Math.floor(shelf().findIndex(d=>d.fresh)/eachPage(shelfKey())));break
   case 'pages':pageMenu=!pageMenu;tray();break
   case 'sheet':jump(Number(arg));break
   case 'move':changeMode('move',item,selected);break

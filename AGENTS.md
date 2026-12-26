@@ -87,7 +87,7 @@ npm run build:html
 | 公共 `civic` | `src/civic.js` 的 `entries` 和 `construct` | `src/district.js` | 52 |
 | 地标 `landmark` | `src/landmarks.js` 的 `def` | `src/wonders.js` | 48 |
 
-在现有扩展文件末尾调用 `add(id, name, w, d, fn, base)` 即可注册。最后一项可以省略。`atelier.lot` 自动补 `bay_` 前缀、`fresh:true`、底座及抬高 0.058 格的局部原点。
+`fresh` 仅供缩略图等开发工具使用，游戏选单不按批次区分模型。在现有扩展文件末尾调用 `add(id, name, w, d, fn, base)` 即可注册。最后一项可以省略。`atelier.lot` 自动补 `bay_` 前缀、`fresh:true`、底座及抬高 0.058 格的局部原点。
 
 - ID 与中文名分别保持全局唯一。ID 推荐小写字母、数字和下划线。`main.click` 用连字符拆分操作名，ID 中用连字符会截断。`homes.js` 按数组顺序生成 `h01` 等旧 ID，避免重排或插队。
 - 模型以地块中心为局部原点，Y 向上，正面朝 +Z，一格长 1。所有檐口、花盆和旋转中的叶片都要留在 X 轴 ±w/2 与 Z 轴 ±d/2 内。先定轮廓和入口，再补屋脊、侧窗、招牌和夜间细节。
@@ -130,7 +130,7 @@ bay_breezecafe:['stars',1.86],
 | --- | --- |
 | `audit.mjs` | 将四组各 26 的循环断言替换成下方按组断言。`models.size-green.length` 预期改为 211。小图总数和去重后的数量两处 255 都改为 256。 |
 | `icons.mjs` | `large` 预期 104 → 101，`data` 预期 255 → 256。 |
-| `src/gallery.html`、`README.md` | 标题改为 105 栋，更新商业、总数、上新数和带动画建筑数量。 |
+| `src/gallery.html`、`README.md` | 标题改为 105 栋，更新商业和建筑总数。 |
 | `src/pics.json`、`src/catalog-pics.json` | 用脚本重绘并把生成结果一起交付。构建命令会直接读取这两个文件。 |
 
 ```javascript

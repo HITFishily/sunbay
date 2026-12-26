@@ -118,6 +118,19 @@ async function check(city){
  const icons=[...requests].filter(path=>path.startsWith('assets/icons/'))
  assert.equal(icons.length>0,true)
  assert.ok(icons.length<Object.keys(pics).length)
+ if(!city){
+  for(const cat of ['shop','home','civic','landmark','green']){
+   if(cat!=='shop')await action(cat)
+   await action('prev')
+   assert.equal(await page.locator('#tray [data-act="fresh"],#tray .isnew').count(),0)
+   assert.doesNotMatch(await page.locator('#tray').innerText(),/上新/)
+  }
+  await action('lamps')
+  assert.equal(await page.locator('#tray .pick').count(),8)
+  await action('lamps')
+  await action('shop')
+  assert.equal(await page.locator('#tray .count').innerText(),'8 / 8')
+ }
  await action('shop')
  await action('settings')
  assert.equal(await page.locator('[data-act="offline"],[data-act="atlas"],[data-act="code"]').count(),0)
