@@ -61,3 +61,15 @@ fs.writeFileSync('public/index.html',page)
 const upload=Object.fromEntries(webFiles.map(name=>[name,fs.readFileSync('public/'+name)]))
 fs.writeFileSync('public/sunbay-web.zip',zipSync(upload))
 console.log('已生成平台上传包 public/sunbay-web.zip')
+
+// Read-only local catalogs share one bundle and the game's existing thumbnails.
+// Keep them out of the platform upload.
+const gallery=await build({entryPoints:['src/gallery.js'],bundle:true,write:false,minify:true,target:'es2020',define:{NIGHT_VIEW:'false'}})
+fs.writeFileSync('public/gallery.js',script(gallery.outputFiles[0].text))
+const template=fs.readFileSync('src/gallery.html','utf8')
+const pages={gallery:'建筑图鉴',npc:'NPC 图鉴'}
+for(const [kind,title] of Object.entries(pages)){
+ const other=kind==='npc'?'gallery':'npc'
+ fs.writeFileSync('public/'+kind+'.html',template.replaceAll('{{title}}',title).replace('{{kind}}',kind)
+  .replace('{{otherPage}}',other+'.html').replace('{{otherTitle}}',pages[other]))
+}

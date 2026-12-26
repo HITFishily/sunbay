@@ -3,10 +3,10 @@ import {box as b,ball as a,group as G,beam as bar,cyl as c} from './kit.js'
 import {footTraffic,crowdCaps} from './footpaths.js'
 
 const W='#fff3c5',coal='#302c41',gold='#eca92a',navy='#15294b',cedar='#69342a'
-const coats=['#ef5747','#ffd249','#2f97a3','#eb89b1','#6682d3','#ef8c42','#fff1d8','#734685','#31966b','#216899']
+export const coats=['#ef5747','#ffd249','#2f97a3','#eb89b1','#6682d3','#ef8c42','#fff1d8','#734685','#31966b','#216899']
 // Reuse the Sakura visitors, with articulated shoulders and hips. All of a
 // visitor's parts are one mesh. Limbs carry a pivot height and a swing scale.
-function visitor(n,merge){
+export function visitor(n,merge){
  const t=new T.Group()
  t.userData.articulated=true
  const skin=['#ffce95','#ffc58d','#bc7651','#ffdda9','#eaab7c'][n%5],coat=coats[n]
@@ -51,7 +51,7 @@ function visitor(n,merge){
   a(t,.098,.482,0,.064,.081,.066,'#ff3a47')
   a(t,.084,.515,.046,.014,.012,.011,'#ffafa2')
  }
- return merge(t).geometry
+ return merge(t)
 }
 const stepVertex=`
  attribute vec3 pigment;
@@ -73,7 +73,7 @@ const stepVertex=`
   visitorFade=smoothstep(.115,.355,distance(cameraPosition.xz,instanceMatrix[3].xz));
   gl_Position=projectionMatrix*viewMatrix*vec4(coords,1.);
  }`
-function bodyMaterial(base,street=false){
+export function bodyMaterial(base,street=false){
  return new T.ShaderMaterial({
   uniforms:base.uniforms,defines:{...base.defines,...(street?{WALKING_PERSON:1}:{})},
   vertexShader:stepVertex,fragmentShader:base.fragmentShader,transparent:street
@@ -116,7 +116,7 @@ export function makeWalkers(merge,overhead,street){
  shade.renderOrder=-1
  stage.add(shade)
  function insert(n){
-  const geo=visitor(n,merge)
+  const geo=visitor(n,merge).geometry
   geo.setAttribute('gait',new T.InstancedBufferAttribute(new Float32Array(capacity),1).setUsage(T.DynamicDrawUsage))
   const mesh=batch(geo,viewMat)
   stage.add(mesh)

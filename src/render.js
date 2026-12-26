@@ -513,9 +513,10 @@ export function draw(){
  pedestrians.draw(renderer,camera)
  halos(renderer,camera,ua.night.value)
 }
-export function icon(item){
- if(!icon.ready){renderer.setRenderTarget(sh);renderer.clear();renderer.setRenderTarget(null);icon.ready=true}
- const pic=new T.Scene(),m=model(item,5)
+export function icon(item){return meshIcon(model(item,5))}
+export function meshIcon(m){
+ if(!meshIcon.ready){renderer.setRenderTarget(sh);renderer.clear();renderer.setRenderTarget(null);meshIcon.ready=true}
+ const pic=new T.Scene()
  pic.add(m)
  const cam=new T.OrthographicCamera(-2,2,2,-2,.1,160)
  const b=new T.Box3().setFromObject(m),mid=b.getCenter(new V())

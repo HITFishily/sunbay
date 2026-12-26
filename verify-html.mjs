@@ -3,6 +3,7 @@ import {unzipSync} from 'fflate'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
+import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
 
 const assets=new Map([['index.html','text/html'],['game.js','application/javascript'],['game.css','text/css']])
@@ -277,7 +278,46 @@ async function check(city){
  assert.deepEqual(issues,[])
  await ctx.close()
 }
+async function checkGalleries(){
+ const page=await browser.newPage({viewport:{width:375,height:812}})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+ await page.goto(pathToFileURL('public/gallery.html').href)
+ const cards=page.locator('.card')
+ assert.equal(await cards.count(),385)
+ await page.click('[data-category=crossover]')
+ await page.selectOption('select','hero')
+ assert.equal(await cards.count(),25)
+ await page.fill('input','link_hero_arc')
+ assert.equal(await cards.count(),1)
+ await cards.first().click()
+ assert.match(await page.innerText('#modelinfo'),/src\/crossover\/hero.js/)
+ await page.click('#light')
+ await page.keyboard.press('Escape')
+ await page.click('a[href="npc.html"]')
+ await page.waitForSelector('.card')
+ assert.equal(await cards.count(),10)
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+ await page.click('[data-category=hat]')
+ assert.equal(await cards.count(),3)
+ const download=page.waitForEvent('download')
+ await page.click('#export')
+ const csv=readFileSync(await (await download).path(),'utf8')
+ assert.equal(csv.split('\r\n').length,4)
+ assert.ok(csv.includes('visitor_1'))
+ await cards.first().click()
+ assert.equal(await page.innerText('#asset span'),'visitor_1')
+ await page.click('#next')
+ assert.equal(await page.innerText('#asset span'),'visitor_4')
+ await page.click('#back')
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),null)
+ assert.deepEqual(errors,[])
+ await page.close()
+ console.log('建筑图鉴和 NPC 图鉴的筛选、模型预览及 CSV 导出通过')
+}
 try{
+ await checkGalleries()
  await check(null)
  await check(town)
  console.log('平台 ZIP 启动、侧边栏与建造栏收放、跨午夜、缩略图、联动选单与七个主题街区、拍照和樱汐市 '+town.list.length+' 个放置项验证通过')

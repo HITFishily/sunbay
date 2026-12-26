@@ -85,6 +85,12 @@
 
 点击侧边栏里的时钟，从黎明、日出、上午、正午、午后、日落、暮色、深夜中挑选，或拖动滑块定位到任意分钟。选定时间后会平滑过渡并停在该时刻。点「自动」恢复昼夜循环，点「快进」以 12 倍速度体验变化。地图和街景共用同一时间。时钟从 23:59 回到 00:00，不累计天数。照片按小镇名称和游戏内时间命名，例如「晴湾小镇-18-35.png」。
 
+## 本地资产图鉴
+
+构建后打开 [建筑图鉴](public/gallery.html) 或 [NPC 图鉴](public/npc.html)，两页可互相跳转。建筑图鉴收录 385 栋建筑，支持按分类和联动主题筛选。NPC 图鉴收录 10 种行人外观，使用游戏中的外观序号生成 `visitor_0` 到 `visitor_9`，这些编号只用于图鉴，不写入存档。
+
+按名称或 ID 搜索，点卡片查看模型、三角面数和源码文件。拖动旋转，滚轮缩放，左右箭头切换，Esc 返回列表。可复制 ID，或将当前筛选结果导出为 CSV。图鉴只读，两个页面和共用的 `gallery.js` 不打入平台 ZIP。
+
 ## 从源码构建
 
 开发 Agent 请先读根目录的 [AGENTS.md](AGENTS.md)。目录说明、扩展示例、模型检查和发布步骤都在里面。
@@ -97,7 +103,7 @@ npm test
 npm run build:html
 ```
 
-`npm run build` 与 `npm run build:html` 生成相同的五项。平台支持 ZIP 时，直接上传 `public/sunbay-web.zip`。使用静态托管时，一起上传 `public/` 中的 `index.html`、`game.js`、`game.css` 和 `assets/`，保持目录结构。
+`npm run build` 与 `npm run build:html` 生成相同的游戏文件和本地图鉴。平台支持 ZIP 时，直接上传 `public/sunbay-web.zip`。使用静态托管时，一起上传 `public/` 中的 `index.html`、`game.js`、`game.css` 和 `assets/`，保持目录结构。
 
 也可以运行以下命令并访问 http://localhost:3000/ 。下载地址为 http://localhost:3000/download 。
 
@@ -125,7 +131,7 @@ python3 serve.py
 | src/time.js、skies.js | 时间控制、光照插值与时段插图 |
 | src/art.js、ui.js、ui.css | 插画图标、界面与触屏布局 |
 | src/state.js、main.js | 存档、撤销与操作 |
-| src/pics.json、catalog-pics.json | 游戏和图鉴的模型缩略图 |
+| src/pics.json、catalog-pics.json | 游戏与建筑图鉴共用的小图、旧版图鉴大图 |
 | audit.mjs、range.mjs | 检查建筑和绿化模型的名称、几何区别、边界和缩略图 |
 
 缩略图已内置。修改模型后，运行 `node icons.mjs` 重绘，脚本默认使用 `/usr/bin/chromium`，也可用 `CHROMIUM_PATH` 指定浏览器，再重新构建。
