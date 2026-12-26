@@ -367,3 +367,36 @@ em{font-style:normal}
  .launchOptions button{padding:6px 15px;font-size:15px}
  .launchOptions .begin,.launchOptions .resume{padding:9px 0;font-size:18px}
 }
+
+/* Eight tools share the dock, including the gap before demolition. */
+nav.cream{max-width:98vw}
+.category{min-width:0}
+.themes{display:flex;gap:3px;padding:3px;border-radius:16px;background:#efdfc0;box-shadow:inset 0 2px 3px #814b2524}
+.themes button{flex:auto;border-radius:13px;padding:6px 12px;color:#75492b;font-size:14px}
+.themes [aria-pressed=true]{background:linear-gradient(#9685f7,#6651cb);color:white;box-shadow:inset 0 1px #d6ccff,0 2px #4f3e9e}
+.themes [data-act=theme-wild]{--top:#42b788;--base:#148464}
+.themes [data-act=theme-ki]{--top:#ff9934;--base:#ca5126}
+.themes [data-act=theme-hero]{--top:#f15c6b;--base:#ba283f}
+.themes [data-act=theme-orbit]{--top:#5278ab;--base:#293f70}
+.themes [aria-pressed=true]:not([data-act=theme-all]){background:linear-gradient(var(--top),var(--base));box-shadow:inset 0 1px #ffffff80,0 2px var(--base)}
+@media(max-width:800px){
+ .category span{max-width:108%}
+ .themes button{font-size:13px;padding:5px 8px}
+}
+@media(max-width:670px),(max-height:520px) and (max-width:800px){
+ .tray .heading:has(.themes){flex-wrap:wrap;row-gap:4px}
+ .themes{order:1;width:100%}
+ .themes button{padding:5px 2px;font-size:12px}
+}
+.themes [data-act=theme-realm]{--top:#85984c;--base:#455d29}
+.themes [data-act=theme-shinobi]{--top:#e17d41;--base:#963931}
+.themes [data-act=theme-nba]{--top:#4976dd;--base:#322a89}
+.themes button{padding-inline:8px}
+@media(max-width:900px),(max-height:520px){
+ .tray .heading:has(.themes){flex-wrap:wrap;row-gap:4px}
+ .themes{order:1;width:100%;display:grid;grid-template-columns:repeat(8,1fr)}
+ .themes button{padding:5px 0;font-size:12px}
+}
+@media(max-width:570px){
+ .themes{grid-template-columns:repeat(4,1fr)}
+}

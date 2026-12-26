@@ -226,7 +226,18 @@ function bulldoze(){
     p('M52 69L77 59 78 64 53 75Z','steel',metal,1.4)+
     line('M56 69L75 61',white,1.3)
 }
-const motifs = {road,home,shop,civic,green,landmark,bulldoze}
+function crossover(){
+ const spark=(x,y,size)=>g('translate('+x+' '+y+') scale('+size+')',
+  p('M0 -9L2 -2 8 0 2 2 0 9 -2 2 -8 0 -2 -2Z','sun','995220',1.4))
+ return shadow+
+  e(39,41,28,28,'cone','4a378a',2.4)+
+  line('M17 34Q20 21 34 18','fffefa',3)+
+  p('M13 40C-17 80 81 42 70 24L65 23 61 18Q76 15 76 26C77 50 -13 86 6 47Z','gold','9a481f',1.8)+
+  line('M11 58Q29 61 58 41','fffbd3',2)+
+  g('translate(40 36) rotate(12)',p('M0 -22L6 -8 22 -7 11 4 14 19 0 12 -14 19 -11 4 -22 -7 -6 -8Z','sun','9f501f',2)+line('M-15 -5L-4 -6 0 -16',white,2.6))+
+  spark(15,15,.95)+spark(60,9,.67)+spark(66,59,1)
+}
+const motifs = {road,home,shop,civic,green,landmark,crossover,bulldoze}
 export function art(key) {
   const picture = motifs[key]()
   const id = 'town-paint-'+(++sequence)+'-'

@@ -218,7 +218,7 @@ export function installWalk({canvas,getTown,getBoard,prepare,say,openRoads}){
   for(const p of getTown().list){
    if(Math.abs(p.x-view.x)>11||Math.abs(p.z-view.z)>10)continue
    const d=defs[p.id],[w,h]=size(d,p.r)
-   ctx.fillStyle={road:'#fffaf0',home:'#ef9468',civic:'#65a5cd',green:'#50a866',landmark:'#ac87ca',shop:'#efb44e'}[d.cat]
+   ctx.fillStyle={road:'#fffaf0',home:'#ef9468',civic:'#65a5cd',green:'#50a866',landmark:'#ac87ca',crossover:'#e36aaa',shop:'#efb44e'}[d.cat]
    const g=d.cat==='road'?-.021:.06
    ctx.fillRect(p.x-.5+g,p.z-.5+g,w-2*g,h-2*g)
   }

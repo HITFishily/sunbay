@@ -13,10 +13,13 @@ import {residences} from './src/residences.js'
 import {boutiques} from './src/boutiques.js'
 import {district} from './src/district.js'
 import {wonders} from './src/wonders.js'
+import {crossover,themes} from './src/crossover/index.js'
 import {seed} from './src/kit.js'
 let set=new Set(),names=new Set(),models=new Set(),pics=JSON.parse(readFileSync('./src/pics.json'))
 for (const group of [residences,boutiques,district,wonders]) assert.equal(group.length,26)
-for(let list of [homes,shops,civic,landmarks,residences,boutiques,district,wonders,green]){
+assert.equal(crossover.length,175)
+for(const key of Object.keys(themes))assert.equal(crossover.filter(d=>d.theme===key).length,25)
+for(let list of [homes,shops,civic,landmarks,residences,boutiques,district,wonders,crossover,green]){
  for(let o of list){
   const g=new Group
   seed(o.id.split('').reduce((a,b)=>a*13+b.charCodeAt(0),0))
@@ -43,7 +46,7 @@ for(let list of [homes,shops,civic,landmarks,residences,boutiques,district,wonde
  }
  console.log(list.length,'validated',list[0].name,'to',list.at(-1).name)
 }
-assert.equal(models.size-green.length,210)
+assert.equal(models.size-green.length,385)
 assert.equal(green.filter(o=>o.lamp).length,8)
 assert.equal(green.filter(o=>o.fresh&&!o.lamp).length,10)
 assert.equal(roads.length,7)
@@ -58,8 +61,8 @@ for(const o of roads){
  }
 }
 console.log('All 224 junction and bridge combinations fit')
-assert.equal(Object.keys(pics).length,255)
-assert.equal(new Set(Object.values(pics)).size,255)
+assert.equal(Object.keys(pics).length,430)
+assert.equal(new Set(Object.values(pics)).size,430)
 const taken=new Set(),demo=boulevard()
 const demoAssets=[...green,...shops,...roads]
 for(const p of demo.list){

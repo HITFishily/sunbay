@@ -13,11 +13,12 @@ import {homes} from './homes.js'
 import {shops} from './shops.js'
 import {civic} from './civic.js'
 import {landmarks} from './landmarks.js'
+import {crossover} from './crossover/index.js'
 import {green} from './green.js'
 const dirs=[[0,1],[1,0],[0,-1],[-1,0]]
 
-export const cats={road:'道路',home:'住宅',shop:'商业',civic:'公共',green:'绿化',landmark:'地标',bulldoze:'拆除'}
-export const groups={road:roads,home:[...homes,...residences],shop:[...shops,...boutiques],civic:[...civic,...district],green,landmark:[...landmarks,...wonders]}
+export const cats={road:'道路',home:'住宅',shop:'商业',civic:'公共',green:'绿化',landmark:'地标',crossover:'联动',bulldoze:'拆除'}
+export const groups={road:roads,home:[...homes,...residences],shop:[...shops,...boutiques],civic:[...civic,...district],green,landmark:[...landmarks,...wonders],crossover}
 export const defs={}
 for(const [cat,list] of Object.entries(groups))for(const o of list){
  o.cat=cat
@@ -112,7 +113,7 @@ function sidewalks(list,occ,skip){
    const other=occ.get(key(p.x+dx,p.z+dz))
    if(!other||other===skip)continue
    const cat=defs[other.id].cat
-   if(cat==='shop'||cat==='landmark')weight+=.46
+   if(cat==='shop'||cat==='landmark'||cat==='crossover')weight+=.46
    if(cat==='civic'||cat==='green')weight+=.13
   }
   const height={street:.053,lane:.04,deck:.04,avenue:.05,brickwalk:.043,mosaic:.042,starlane:.04}[p.id]

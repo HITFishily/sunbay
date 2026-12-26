@@ -132,6 +132,54 @@ async function check(city){
   assert.equal(await page.locator('#tray .count').innerText(),'8 / 8')
  }
  await action('shop')
+ if(!city){
+  const savedList=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).list,key)
+  await action('crossover')
+  assert.equal(await page.locator('#tray .heading small').textContent(),'共 175 种')
+  for(const theme of ['wild','ki','hero','orbit','realm','shinobi','nba']){
+   await action('theme-'+theme)
+   assert.equal(await page.locator('#tray .heading small').textContent(),'共 25 种')
+   assert.equal(await page.locator('#tray .count').innerText(),'1 / 4')
+   await action('prev')
+   assert.equal(await page.locator('#tray .pick').count(),4)
+   assert.equal(await page.locator('[data-act^="pick-link_'+theme+'_"]').count(),4)
+  }
+  await action('theme-hero')
+  assert.equal(await page.locator('#tray .count').innerText(),'4 / 4')
+  await action('next')
+  await action('pick-link_hero_arc')
+  await action('turn')
+  await page.mouse.click(540,380)
+  const placed=await savedList()
+  assert.equal(placed[0].id,'link_hero_arc')
+  assert.equal(placed[0].r,1)
+  await action('undo')
+  assert.deepEqual(await savedList(),[])
+  await action('redo')
+  assert.deepEqual(await savedList(),placed)
+  await page.reload()
+  await action('load')
+  await action('continue')
+  assert.deepEqual(await savedList(),placed)
+  await page.setViewportSize({width:375,height:812})
+  await action('crossover')
+  assert.equal(await page.locator('.themes [aria-pressed=true]').innerText(),'漫威')
+  assert.equal(await page.locator('.pick.recent').innerText().then(t=>t.includes('方舟能源塔')),true)
+  await action('theme-orbit')
+  assert.equal(await page.locator('.themes button:visible').count(),8)
+  await action('crossover')
+  await page.setViewportSize({width:1080,height:760})
+  for(const theme of ['wild','ki','hero','orbit','realm','shinobi','nba']){
+   const file='examples/'+theme+'.json'
+   const demo=JSON.parse(readFileSync(file))
+   const buildings=demo.list.filter(o=>o.id.startsWith('link_'+theme+'_'))
+   assert.equal(new Set(buildings.map(o=>o.id)).size,25)
+   await action('settings')
+   await page.setInputFiles('#file',file)
+   await action('confirm-imported')
+   assert.deepEqual(await savedList(),demo.list)
+  }
+ }
  await action('settings')
  assert.equal(await page.locator('[data-act="offline"],[data-act="atlas"],[data-act="code"]').count(),0)
  if(city){
@@ -146,5 +194,5 @@ async function check(city){
 try{
  await check(null)
  await check(town)
- console.log('平台 ZIP 启动、跨午夜、缩略图、拍照和樱汐市 '+town.list.length+' 个放置项验证通过')
+ console.log('平台 ZIP 启动、跨午夜、缩略图、联动选单与七个主题街区、拍照和樱汐市 '+town.list.length+' 个放置项验证通过')
 }finally{server.close();await browser.close()}

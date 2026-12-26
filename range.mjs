@@ -4,9 +4,10 @@ import {boutiques} from './src/boutiques.js'
 import {district} from './src/district.js'
 import {wonders} from './src/wonders.js'
 import {actuate} from './src/actuate.js'
+import {crossover} from './src/crossover/index.js'
 import {seed} from './src/kit.js'
 let mCount=0,bCount=0,bad=0
-for(const o of [...residences,...boutiques,...district,...wonders]){
+for(const o of [...residences,...boutiques,...district,...wonders,...crossover]){
  const g=new T.Group()
  seed(o.id.split('').reduce((a,b)=>a*13+b.charCodeAt(0),0))
  o.build(g)

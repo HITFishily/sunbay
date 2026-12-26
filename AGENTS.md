@@ -78,7 +78,7 @@ npm run build:html
 
 ### 找对分类
 
-主游戏当前有 **210 栋建筑**、38 种绿化与景观、7 种道路，共 255 个可选模型。独立图鉴只收录其中四个扩展文件的 104 栋建筑。`world.js` 的 `groups` 拼接各数组，再写入 `defs[id]` 和 `cat`。
+主游戏当前有 **385 栋建筑**、38 种绿化与景观、7 种道路，共 430 个可选模型。独立图鉴只收录其中四个扩展文件的 104 栋建筑。`world.js` 的 `groups` 拼接各数组，再写入 `defs[id]` 和 `cat`。
 
 | 类别 | 基础模型 | 推荐新增位置 | 合计 |
 | --- | --- | --- | ---: |
@@ -86,6 +86,9 @@ npm run build:html
 | 商业 `shop` | `src/shops.js` 的 `shop` | `src/boutiques.js` | 52 |
 | 公共 `civic` | `src/civic.js` 的 `entries` 和 `construct` | `src/district.js` | 52 |
 | 地标 `landmark` | `src/landmarks.js` 的 `def` | `src/wonders.js` | 48 |
+| 联动 `crossover` | `src/crossover/parts.js` | `src/crossover/{wild,ki,hero,orbit,realm,shinobi,nba}.js` | 175 |
+
+联动主题在 `src/crossover/index.js` 汇总。用 `add(id,name,size,build)` 注册，最终 ID 为 `link_主题键_短名`。模型按 3 × 3 局部坐标绘制后等比缩放，主题各 25 栋。新增时更新 `audit.mjs`、`icons.mjs`、`verify-html.mjs` 的数量和对应的 `examples/主题键.json`。
 
 `fresh` 仅供缩略图等开发工具使用，游戏选单不按批次区分模型。在现有扩展文件末尾调用 `add(id, name, w, d, fn, base)` 即可注册。最后一项可以省略。`atelier.lot` 自动补 `bay_` 前缀、`fresh:true`、底座及抬高 0.058 格的局部原点。
 
@@ -128,8 +131,8 @@ bay_breezecafe:['stars',1.86],
 
 | 文件 | 这次修改 |
 | --- | --- |
-| `audit.mjs` | 将四组各 26 的循环断言替换成下方按组断言。`models.size-green.length` 预期改为 211。小图总数和去重后的数量两处 255 都改为 256。 |
-| `icons.mjs` | `large` 预期 104 → 101，`data` 预期 255 → 256。 |
+| `audit.mjs` | 将四组各 26 的循环断言替换成下方按组断言。`models.size-green.length` 预期改为 386。小图总数和去重后的数量两处 430 都改为 431。 |
+| `icons.mjs` | `large` 预期 104 → 105，`data` 预期 430 → 431。 |
 | `src/gallery.html`、`README.md` | 标题改为 105 栋，更新商业和建筑总数。 |
 | `src/pics.json`、`src/catalog-pics.json` | 用脚本重绘并把生成结果一起交付。构建命令会直接读取这两个文件。 |
 
@@ -149,6 +152,7 @@ npm run build
 | --- | --- | --- |
 | 四组扩展建筑 | `node icons.mjs --new` | 重画所有 `fresh` 小图，合并原小图，重建 `fresh` 且 ID 以 `bay_` 开头的大图 |
 | 道路、绿化、路灯 | `node icons.mjs --outdoor` | 合并户外小图，保留原图鉴大图 |
+| 联动建筑 | `node icons.mjs --crossover` | 仅重画联动小图，保留其他类别和旧图鉴 |
 | 基础建筑、删除或迁移 ID、全局渲染变化 | `node icons.mjs` | 完整重建两套图，清掉旧键 |
 
 如果另建模型文件，最省事的办法是把它导出的定义并入已有扩展数组，并在模块加载时完成注册。若新增独立数组，还要把它接到 `world.groups`、`audit.mjs` 和 `range.mjs`。
@@ -202,7 +206,7 @@ bead(bell,0,-.16,0,.019,tomato)
 | `motion(group,'sway',speed,amount,phase)` | 绕 Z 摆动，换 `sweep` 则绕 Y，幅度用弧度 |
 | `motion(group,'float',speed,amount,phase)` | 沿 Y 浮动，幅度用格。`hop` 为跳跃，`peek` 为间歇探头。相位可省略 |
 
-两种 API 都写入 `userData.spin`，同一节点重复调用会覆盖。需要组合运动时嵌套两个组。`render.merge` 在静态合并前拆出动态节点，`world.sync` 把它们挂入 `moving`，`actuate.js` 的 `actuate` 每帧应用姿态。新增运动类型时在这里按时间计算绝对姿态，避免帧率影响速度。`range.mjs` 会对四组扩展建筑各采样 151 个时刻，检查活动部件越界或钻地。其他类别要另加覆盖。
+两种 API 都写入 `userData.spin`，同一节点重复调用会覆盖。需要组合运动时嵌套两个组。`render.merge` 在静态合并前拆出动态节点，`world.sync` 把它们挂入 `moving`，`actuate.js` 的 `actuate` 每帧应用姿态。新增运动类型时在这里按时间计算绝对姿态，避免帧率影响速度。`range.mjs` 会对四组扩展建筑和联动建筑各采样 151 个时刻，检查活动部件越界或钻地。其他类别要另加覆盖。
 
 ### 点击触发
 
@@ -300,7 +304,7 @@ npm run build
 npm run test:html
 ```
 
-预期有 211 栋建筑、256 张小图和 105 张图鉴大图。在主游戏的商业分类末页建造海风咖啡屋，看风车旋转并点击触发星星。导入示例城市并开启「热闹」，寻找薄荷绿上衣、白色水手帽的访客。练习补丁只应用一次，未应用时主游戏保持原版。
+预期有 386 栋建筑、431 张小图和 105 张图鉴大图。在主游戏的商业分类末页建造海风咖啡屋，看风车旋转并点击触发星星。导入示例城市并开启「热闹」，寻找薄荷绿上衣、白色水手帽的访客。练习补丁只应用一次，未应用时主游戏保持原版。
 
 ### 测试边界
 

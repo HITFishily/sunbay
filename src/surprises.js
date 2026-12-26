@@ -4,6 +4,13 @@ import {Group} from 'three'
 import {b,a,ring,star,disc,light,lemon,milk,red,blue,pink,jade,gold} from './atelier.js'
 import {moving,merge,look} from './render.js'
 const special={
+ link_realm_white:['stars',4.72],link_realm_moon:['bubbles',1.57],link_realm_haven:['notes',3.82],
+ link_shinobi_ramen:['bubbles',1.13],link_shinobi_healer:['hearts',1.89],link_shinobi_leaf:['stars',4.18],
+ link_nba_la:['stars',2.04],link_nba_boston:['notes',2.04],link_nba_bay:['stars',2.11],
+ link_wild_clinic:['hearts',2.02],link_wild_tidal:['bubbles',2.12],link_wild_league:['stars',4.2],
+ link_ki_wish:['stars',3.94],link_ki_noodle:['bubbles',1.37],link_ki_bell:['notes',3.53],
+ link_hero_arc:['stars',5.45],link_hero_quantum:['bubbles',2.48],link_hero_press:['notes',4.14],
+ link_orbit_ring:['stars',3.48],link_orbit_moon:['stars',3.68],link_orbit_cantina:['notes',1.86],
  bay_windchime:['notes',1.5], bay_lemonsoda:['bubbles',1.89], bay_tidalorrery:['stars',3.2],
  bay_catloft:['hearts',1.62], bay_pet:['hearts',1.96],
  bay_musicbox:['notes',2.04], bay_organ:['notes',2.12],
